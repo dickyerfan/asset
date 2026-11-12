@@ -3,6 +3,8 @@
 
 **Dasar:** SNI ISO 31000:2018 & materi QRMO (Qualified Risk Management Officer)
 **Aplikasi:** menu **Man. Risiko 2027** (`manrisk`) — modul terpisah dari data legacy 2025–2026
+**Berlaku lintas tahun:** contoh di panduan ini memakai 2027. Untuk tahun berikutnya,
+bacalah “2027” sebagai tahun siklus yang sedang aktif.
 **Prinsip QRMO slide 7:** *"Kuncinya: selalu mulai dari SASARAN."*
 Risiko = **efek ketidakpastian terhadap sasaran**, jadi sasaran wajib ditetapkan dulu sebelum risiko diidentifikasi.
 
@@ -12,7 +14,8 @@ Risiko = **efek ketidakpastian terhadap sasaran**, jadi sasaran wajib ditetapkan
 
 | # | Tahap | Menu | Output |
 |---|-------|------|--------|
-| 0 | Pengaturan | **Pengaturan** | Skala 3 level & kunci periode benar |
+| 0 | Pengaturan | **Pengaturan** | Skala 3 level, Tahun Aktif & kunci periode benar |
+| 0B | **Tahun Siklus & Salin Tahun** | **Salin Tahun** | Kerangka tahun baru siap; tahun lama tetap utuh |
 | 1 | **Sasaran / Objektif** | **Objektif & RKAP** | Daftar sasaran 2027 + status rekonsiliasi |
 | 1B | **Komunikasi & Konsultasi** | **Komunikasi** | Sesi 3 langkah, 4 pertanyaan, 5 hasil, tindak lanjut |
 | 2 | Lingkup, Konteks, Kriteria | **Lingkup** | Dokumen lingkup berstatus **FINAL** |
@@ -34,7 +37,79 @@ Risiko = **efek ketidakpastian terhadap sasaran**, jadi sasaran wajib ditetapkan
 
 - [ ] Skala level = 3 level (Rendah/Sedang/Tinggi) dengan rentang sesuai kebijakan
 - [ ] Risk appetite/tolerance per kategori sudah diisi (bila dipakai)
+- [ ] **Tahun Aktif** sudah sesuai siklus yang sedang dikerjakan
 - [ ] Kunci periode **terbuka** selama pengisian (kunci lagi setelah final)
+
+---
+
+## TAHAP 0B — TAHUN SIKLUS, TAHUN AKTIF & SALIN TAHUN
+
+**Menu: Pengaturan dan Salin Tahun**
+
+> **Tahun Aktif adalah tahun siklus, bukan tahun kalender.**
+> Contoh: pada Desember 2026, Tahun Aktif = **2027**. Seluruh isian tahun 2027
+> tetap tampil sepanjang 2027 meskipun kalender sudah berganti.
+
+### Alur tahunan
+
+| Waktu kalender | Tahun Aktif | Yang dikerjakan |
+|---|---|---|
+| Akhir 2026 | **2027** | Menyusun objektif/RKAP, lingkup, register risiko, analisa awal, dan komunikasi untuk 2027 |
+| Sepanjang 2027 | **2027** | Evaluasi, perlakuan, monitoring, komunikasi, dan laporan TW1–TW4 |
+| Akhir 2027 | 2027 → 2028 | Finalkan 2027, lalu **Salin Tahun 2027 → 2028** dan jadikan 2028 Tahun Aktif |
+| 2028 | **2028** | Siklus 2028 berjalan; data 2027 tetap bisa dibuka lewat dropdown tahun |
+
+### Apakah data tahun lama hilang?
+
+**Tidak.** Data disimpan per tahun siklus. Mengubah Tahun Aktif hanya memindahkan
+halaman yang dibuka default. Data tahun lain tetap tersimpan dan dapat dibuka
+lewat dropdown **Tahun** di setiap halaman atau URL `?tahun=2027`.
+
+### Cara menyiapkan tahun berikutnya
+
+1. Pastikan kerangka tahun berjalan sudah final (lingkup, objektif, register, relasi).
+2. Buka **Salin Tahun**, pilih tahun sumber dan tahun tujuan.
+3. Tahun tujuan **harus kosong**; sistem menolak menimpa data yang sudah ada.
+4. Tentukan opsi:
+   - kosongkan target RKAP tahun baru (target lama menjadi baseline),
+   - jadikan tahun tujuan sebagai Tahun Aktif,
+   - kunci transaksi tahun sumber (opsional).
+5. Klik **Salin**, lalu perbarui target RKAP tahun baru.
+
+> **Tidak perlu “menutup tahun” lebih dulu.**
+> Membuat data tahun baru cukup dengan **Salin Tahun** lalu mengubah **Tahun Aktif**.
+> **Kunci Transaksi** hanya membuat tahun lama menjadi read-only; data tetap bisa
+> dilihat, dicetak, dan dilaporkan.
+
+### Yang disalin
+
+- Lingkup penerapan
+- Objektif/RKAP
+- Risk register
+- Relasi risiko → objektif dan risiko → proses
+- Risk appetite
+- Target checklist (tanggal digeser sesuai selisih tahun)
+
+### Yang tidak disalin (tetap menjadi histori)
+
+- Analisa risiko
+- Evaluasi risiko
+- Perlakuan risiko
+- Monitoring
+- Riwayat skor
+- Komunikasi dan laporan
+
+Semua itu harus diisi baru untuk tahun berikutnya. Data tahun lama tidak berubah.
+
+### Kesalahan umum
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Data tahun lama seolah hilang | Tahun Aktif diarahkan ke tahun baru | Pilih tahun lama di dropdown **Tahun** atau buka `?tahun=2027` |
+| Tahun baru kosong | Data tahun baru belum dibuat | Jalankan **Salin Tahun** dari tahun sebelumnya |
+| Data tahun lama tidak bisa diubah | Kunci transaksi tahun tersebut aktif | Buka kunci di Pengaturan; kunci tidak menghapus data |
+| Harus tutup tahun dulu? | Belum ada tombol “tutup tahun”; penutupan = finalisasi + kunci | Tidak perlu; Salin Tahun + ubah Tahun Aktif sudah cukup |
+| Analisa/evaluasi ikut ke tahun baru? | Salin Tahun hanya menyalin kerangka siklus | Tidak; tahun baru harus dianalisa dan dievaluasi ulang |
 
 ---
 
@@ -446,4 +521,9 @@ Progres 8 tahap dapat dipantau real-time di **Dashboard** (kartu `x/y` + persen 
 | Evaluasi masuk "Perlu Review" | Keputusan beda dari band residual | Ditinjau Admin/Auditor lewat menu Evaluasi |
 | "Isi dari Data" tidak mengubah teks | Field sudah terisi | Hapus dulu teks lama, baru klik lagi |
 | Laporan unit bentrok | unique key lama | Sudah diperbaiki (`id_upk` ikut kunci) |
+| Data tahun lama seolah hilang | Tahun Aktif diarahkan ke tahun baru | Pilih tahun lama di dropdown **Tahun** atau buka `?tahun=2027` |
+| Tahun baru kosong | Data tahun baru belum dibuat | Jalankan **Salin Tahun** dari tahun sebelumnya |
+| Data tahun lama tidak bisa diubah | Kunci transaksi tahun tersebut aktif | Buka kunci di Pengaturan; kunci tidak menghapus data |
+| Apakah harus menutup tahun dulu? | Penutupan = finalisasi + kunci, bukan syarat | Tidak perlu; Salin Tahun + ubah Tahun Aktif sudah cukup |
+| Analisa/evaluasi ikut ke tahun baru? | Salin Tahun hanya menyalin kerangka | Tidak; tahun baru harus diisi ulang |
 | Data 2025–2026 tidak ada di sini | Modul legacy terpisah | Buka menu **Risiko** (legacy) |

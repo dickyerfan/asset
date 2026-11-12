@@ -73,6 +73,7 @@ $stKomunikasi = isset($alurNo[1]) ? $norm($alurNo[1]['status']) : 'todo';
 $daftarIsi = [
     'ringkas'   => 'Ringkasan Progres',
     'tahap0'    => '0 &bull; Pengaturan',
+    'tahun'     => '0B &bull; Tahun &amp; Salin Tahun',
     'tahap1'    => '1 &bull; Sasaran / Objektif',
     'tahap1b'   => '1B &bull; Komunikasi &amp; Konsultasi',
     'tahap2'    => '2 &bull; Lingkup, Konteks &amp; Kriteria',
@@ -101,6 +102,7 @@ $strip = $alur;
                 <h4 class="mb-0"><?= strtoupper($title) ?></h4>
                 <small class="text-muted">
                     Dari Sasaran hingga Laporan
+                    &middot; tahun aktif: <strong><?= (int) $tahun ?></strong>
                     &middot; skala aktif: <?= html_escape($skalaTeks) ?>
                 </small>
             </div>
@@ -294,11 +296,135 @@ $strip = $alur;
                             <li>Skala level = <strong>3 level</strong> (Rendah/Sedang/Tinggi) dengan rentang sesuai kebijakan
                                 &mdash; saat ini: <em><?= html_escape($skalaTeks) ?></em></li>
                             <li>Risk appetite/tolerance per kategori sudah diisi (bila dipakai)</li>
+                            <li><strong>Tahun Aktif</strong> sudah sesuai siklus yang sedang dikerjakan
+                                &mdash; saat ini: <strong><?= (int) $tahun ?></strong></li>
                             <li>Kunci periode <strong>terbuka</strong> selama pengisian (kunci lagi setelah final)</li>
                         </ul>
                         <a href="<?= base_url('manrisk/pengaturan') ?>" class="btn btn-sm btn-outline-primary">
                             <i class="fas fa-cog"></i> Buka Pengaturan
                         </a>
+                    </div>
+                </div>
+
+                <!-- ============ TAHAP 0B — TAHUN ============ -->
+                <div class="card card-outline card-info" id="tahun">
+                    <div class="card-header">
+                        <strong>Tahap 0B &mdash; Tahun Siklus, Tahun Aktif &amp; Salin Tahun</strong>
+                        <span class="float-right badge badge-info">Tahun aktif: <?= (int) $tahun ?></span>
+                    </div>
+                    <div class="card-body small">
+                        <div class="alert alert-info py-2 mb-3">
+                            <strong>Tahun Aktif adalah tahun siklus, bukan tahun kalender.</strong>
+                            Contoh: pada Desember 2026, Tahun Aktif = <strong>2027</strong>.
+                            Seluruh isian tahun 2027 tetap tampil sepanjang 2027 meskipun
+                            kalender sudah berganti.
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm mb-3">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th style="width:22%">Waktu kalender</th>
+                                        <th style="width:15%">Tahun Aktif</th>
+                                        <th>Yang dikerjakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Akhir 2026</td>
+                                        <td><strong>2027</strong></td>
+                                        <td>Menyusun objektif/RKAP, lingkup, register risiko, analisa awal,
+                                            dan komunikasi untuk 2027.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Sepanjang 2027</td>
+                                        <td><strong>2027</strong></td>
+                                        <td>Evaluasi, perlakuan, monitoring, komunikasi, dan laporan
+                                            TW1&ndash;TW4. Data 2027 tetap tampil.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Akhir 2027</td>
+                                        <td>2027 &rarr; 2028</td>
+                                        <td>Finalkan 2027, lalu <strong>Salin Tahun 2027 &rarr; 2028</strong>
+                                            dan jadikan 2028 Tahun Aktif.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>2028</td>
+                                        <td><strong>2028</strong></td>
+                                        <td>Siklus 2028 berjalan. Data 2027 tetap ada dan bisa dibuka
+                                            lewat dropdown tahun.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h6 class="text-primary">Apakah data tahun lama hilang?</h6>
+                        <p class="mb-2">
+                            <strong>Tidak.</strong> Data disimpan per tahun siklus. Mengubah Tahun Aktif
+                            hanya memindahkan halaman yang dibuka default; data tahun lain tetap
+                            tersimpan dan dapat dibuka lewat dropdown <strong>Tahun</strong> di setiap
+                            halaman atau URL <code>?tahun=2027</code>.
+                        </p>
+
+                        <h6 class="text-primary">Cara menyiapkan tahun berikutnya</h6>
+                        <ol class="mb-2">
+                            <li>Pastikan kerangka tahun berjalan sudah final
+                                (lingkup, objektif, register, relasi).</li>
+                            <li>Buka <strong>Salin Tahun</strong>, pilih tahun sumber dan tahun tujuan.</li>
+                            <li>Tahun tujuan harus kosong. Sistem menolak menimpa data yang sudah ada.</li>
+                            <li>Tentukan opsi: kosongkan target RKAP, jadikan tahun aktif,
+                                dan/atau kunci tahun sumber.</li>
+                            <li>Klik <strong>Salin</strong>. Setelah selesai, perbarui target RKAP
+                                tahun baru.</li>
+                        </ol>
+
+                        <div class="alert alert-warning py-2 mb-3">
+                            <strong>Tidak perlu &ldquo;menutup tahun&rdquo; lebih dulu.</strong>
+                            Membuat data tahun baru cukup dengan <strong>Salin Tahun</strong> lalu
+                            mengubah Tahun Aktif. <strong>Kunci Transaksi</strong> hanya membuat tahun
+                            lama menjadi read-only; data tetap bisa dilihat, dicetak, dan dilaporkan.
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-primary">Yang disalin</h6>
+                                <ul class="mb-2">
+                                    <li>Lingkup penerapan</li>
+                                    <li>Objektif/RKAP</li>
+                                    <li>Risk register</li>
+                                    <li>Relasi risiko &rarr; objektif dan proses</li>
+                                    <li>Risk appetite</li>
+                                    <li>Target checklist (tanggal digeser)</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-primary">Yang tidak disalin</h6>
+                                <ul class="mb-2">
+                                    <li>Analisa risiko</li>
+                                    <li>Evaluasi risiko</li>
+                                    <li>Perlakuan risiko</li>
+                                    <li>Monitoring</li>
+                                    <li>Riwayat skor</li>
+                                    <li>Komunikasi dan laporan</li>
+                                </ul>
+                                <p class="text-muted mb-0">
+                                    Semua itu tetap menjadi histori tahun lama dan harus diisi baru
+                                    untuk tahun berikutnya.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-2">
+                            <a href="<?= base_url('manrisk/salin_tahun') ?>" class="btn btn-sm btn-primary">
+                                <i class="fas fa-copy"></i> Buka Salin Tahun
+                            </a>
+                            <a href="<?= base_url('manrisk/pengaturan') ?>" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-calendar-check"></i> Atur Tahun Aktif
+                            </a>
+                            <span class="text-muted ml-2">
+                                Menu ini hanya untuk Administrator/Keuangan/Auditor.
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -331,7 +457,7 @@ $strip = $alur;
                                         <td>Nama sasaran (wajib)</td>
                                     </tr>
                                     <tr>
-                                        <td>Baseline 2026</td>
+                                        <td>Baseline tahun lalu</td>
                                         <td>18,5</td>
                                         <td>Angka awal/realisasi tahun lalu</td>
                                     </tr>
@@ -1310,6 +1436,43 @@ $strip = $alur;
                                         <td>Laporan unit bentrok</td>
                                         <td>unique key lama</td>
                                         <td>Sudah diperbaiki (<code>id_upk</code> ikut kunci)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Data tahun lama seolah hilang setelah ganti tahun</td>
+                                        <td>Tahun Aktif diarahkan ke tahun baru</td>
+                                        <td>Data tidak hilang. Pilih tahun lama di dropdown
+                                            <strong>Tahun</strong> atau buka <code>?tahun=2027</code>.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Tahun baru kosong setelah Tahun Aktif diubah</td>
+                                        <td>Data tahun baru belum dibuat</td>
+                                        <td>Jalankan <a href="<?= base_url('manrisk/salin_tahun') ?>">Salin Tahun</a>
+                                            dari tahun sebelumnya, lalu isi target RKAP tahun baru.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Data tahun lama tidak bisa diubah</td>
+                                        <td>Kunci transaksi tahun tersebut aktif</td>
+                                        <td>Buka <a href="<?= base_url('manrisk/pengaturan') ?>">Pengaturan</a>,
+                                            pilih tahun itu, lalu buka kunci. Kunci tidak menghapus data.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Apakah harus menutup tahun agar tahun baru bisa diisi?</td>
+                                        <td>Belum ada tombol &ldquo;tutup tahun&rdquo;;
+                                            penutupan = finalisasi + kunci</td>
+                                        <td>Tidak perlu. <strong>Salin Tahun</strong> + ubah
+                                            <strong>Tahun Aktif</strong> sudah cukup. Kunci bersifat opsional.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Apakah analisa/evaluasi 2027 ikut ke 2028?</td>
+                                        <td>Salin Tahun hanya menyalin kerangka siklus</td>
+                                        <td>Tidak. Analisa, evaluasi, perlakuan, dan monitoring 2028
+                                            harus diisi baru; data 2027 tetap menjadi histori.</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Peringatan &ldquo;tahun aktif berbeda dari tahun berjalan&rdquo;</td>
+                                        <td>Tahun siklus tidak sama dengan tahun kalender</td>
+                                        <td>Normal saat menyusun tahun depan. Contoh: Desember 2026,
+                                            Tahun Aktif 2027.</td>
                                     </tr>
                                     <tr>
                                         <td>Data 2025&ndash;2026 tidak ada di sini</td>

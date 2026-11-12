@@ -26,7 +26,7 @@ class Evaluasi extends MY_Controller
     // ------------------------------------------------------------------
     public function index()
     {
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
         $f = ['tahun' => $tahun];
         if (!$this->aksesSemuaUnit()) {
             $f['id_upk'] = $this->unitPaksa();
@@ -73,10 +73,11 @@ class Evaluasi extends MY_Controller
             'rekap_review'  => $rekapReview,
             'eskalasi'      => $eskalasi,
             'keputusan'     => $this->Model_mri_evaluasi::KEPUTUSAN,
+            'daftar_tahun'  => $this->daftarTahun($tahun),
             'unit_list'     => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'tingkat'       => $this->Model_mri_master->getTingkat(),
             'akses_semua'   => $this->aksesSemuaUnit(),
-            'boleh_tulis'   => $this->Model_mri_pengaturan->bolehUbah('analisa_risiko'),
+            'boleh_tulis'   => $this->Model_mri_pengaturan->bolehUbah('analisa_risiko', $tahun),
             'boleh_review'  => $this->bolehReview(),
         ]);
     }
@@ -95,7 +96,7 @@ class Evaluasi extends MY_Controller
         if (!$this->tolakBilaBukanUnit($r->id_upk, $this->tujuan)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('analisa_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('analisa_risiko', (int) $r->tahun)) {
             $this->pesan('Evaluasi risiko sedang dikunci. Buka kunci pada Pengaturan terlebih dahulu.', 'warning');
             redirect('manrisk/register/detail/' . $r->id_register);
             return;

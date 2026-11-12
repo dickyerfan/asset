@@ -60,6 +60,20 @@ $totalRisiko = isset($ringkasan['total_risiko']) ? (int) $ringkasan['total_risik
             </div>
         </div>
 
+        <div class="card card-outline card-primary">
+            <div class="card-body py-2">
+                <form method="get" action="<?= base_url('manrisk/laporan') ?>" class="form-inline">
+                    <div class="form-group mr-2 mb-0">
+                        <label for="f_thn" class="mr-2 mb-0">Tahun</label>
+                        <select name="tahun" id="f_thn" class="form-control" onchange="this.form.submit()">
+                            <?php $this->load->view('manrisk/_tahun_options', ['daftar_tahun' => $daftar_tahun, 'tahun' => $tahun]); ?>
+                        </select>
+                    </div>
+                    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Tampilkan</button></noscript>
+                </form>
+            </div>
+        </div>
+
         <div class="row align-items-center mb-2">
             <div class="col-md-8">
                 <h4 class="mb-0"><?= strtoupper($title) ?> <?= $tahun ?></h4>
@@ -70,7 +84,7 @@ $totalRisiko = isset($ringkasan['total_risiko']) ? (int) $ringkasan['total_risik
             </div>
             <div class="col-md-4 text-md-right">
                 <?php if ($boleh_tulis) : ?>
-                    <a href="<?= base_url('manrisk/laporan/form') ?>" class="btn btn-outline-primary btn-sm">
+                    <a href="<?= base_url('manrisk/laporan/form?tahun=' . (int) $tahun) ?>" class="btn btn-outline-primary btn-sm">
                         <i class="fas fa-plus"></i> Tambah Manual
                     </a>
                 <?php endif; ?>

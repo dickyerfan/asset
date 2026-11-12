@@ -35,6 +35,71 @@
             </div>
         <?php endif; ?>
 
+        <?php
+        // Opsi tahun aktif: semua tahun data + rentang maju 5 tahun,
+        // supaya tahun berikutnya bisa disiapkan sebelum datanya ada.
+        $opsiAktif = isset($daftar_tahun) && is_array($daftar_tahun) ? $daftar_tahun : [];
+        $batasAktif = max((int) $tahun_berjalan + 5, (int) $tahun_aktif + 1, !empty($opsiAktif) ? max($opsiAktif) : 2027);
+        for ($i = 2027; $i <= $batasAktif; $i++) {
+            $opsiAktif[] = $i;
+        }
+        $opsiAktif = array_values(array_unique($opsiAktif));
+        sort($opsiAktif);
+        ?>
+
+        <!-- ============== TAHUN AKTIF ============== -->
+        <div class="card card-outline card-success">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <strong><i class="fas fa-calendar-check"></i> Tahun Aktif Manajemen Risiko</strong>
+                <a href="<?= base_url('manrisk/salin_tahun') ?>" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-copy"></i> Salin Tahun
+                </a>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">
+                    Satu tahun aktif dipakai sebagai default di <strong>seluruh halaman</strong> manrisk
+                    bila URL tidak menyebutkan <code>?tahun=</code>. Ganti tahun ini saat siklus baru dimulai —
+                    data tahun lama tetap tersimpan utuh dan dapat dibuka lewat dropdown tahun.
+                </p>
+
+                <div class="row align-items-end">
+                    <div class="col-md-4 mb-2">
+                        <div class="text-muted small text-uppercase">Tahun aktif saat ini</div>
+                        <div class="h4 mb-0 text-success"><?= (int) $tahun_aktif ?></div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <div class="text-muted small text-uppercase">Tahun berjalan (kalender)</div>
+                        <div class="h4 mb-0"><?= (int) $tahun_berjalan ?></div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <?php if ($akses_semua) : ?>
+                            <?= form_open('manrisk/pengaturan/simpan_tahun', 'class="form-inline justify-content-md-end"') ?>
+                            <label for="tahun_aktif" class="mr-2 mb-0 small">Set ke</label>
+                            <select name="tahun_aktif" id="tahun_aktif" class="form-control mr-2">
+                                <?php foreach ($opsiAktif as $th) : ?>
+                                    <option value="<?= (int) $th ?>" <?= (int) $th === (int) $tahun_aktif ? 'selected' : '' ?>><?= (int) $th ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="btn btn-success"
+                                    onclick="return confirm('Ubah tahun aktif manajemen risiko? Pastikan data tahun tersebut sudah disiapkan.');">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <?= form_close() ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <?php if ((int) $tahun_aktif !== (int) $tahun_berjalan) : ?>
+                    <div class="alert alert-warning mb-0 mt-2 py-2">
+                        <i class="fas fa-info-circle"></i>
+                        Tahun aktif <strong><?= (int) $tahun_aktif ?></strong> berbeda dari tahun berjalan
+                        <strong><?= (int) $tahun_berjalan ?></strong>. Ini normal pada masa perencanaan atau
+                        bila Anda sengaja masih mengerjakan siklus sebelumnya.
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
         <!-- ============== DATA PETUGAS ============== -->
         <div class="card card-outline card-secondary">
             <div class="card-header"><strong><i class="fas fa-users-cog"></i> Data Petugas</strong></div>
@@ -93,7 +158,10 @@
 
         <!-- ============== KUNCI TRANSAKSI ============== -->
         <div class="card card-outline card-primary">
-            <div class="card-header"><strong><i class="fas fa-lock"></i> Kunci Transaksi</strong></div>
+            <div class="card-header">
+                <strong><i class="fas fa-lock"></i> Kunci Transaksi Tahun <?= (int) $tahun ?></strong>
+                <small class="text-muted ml-2">Kunci berlaku untuk tahun ini saja.</small>
+            </div>
             <div class="card-body table-responsive">
                 <table class="table table-bordered table-hover mb-0">
                     <thead class="thead-light">
@@ -129,6 +197,7 @@
                                 <?php if ($akses_semua) : ?>
                                     <td class="text-center">
                                         <?= form_open('manrisk/pengaturan/kunci/' . $k->kode_kunci) ?>
+                                        <input type="hidden" name="tahun" value="<?= (int) $tahun ?>">
                                         <button type="submit" class="btn btn-sm btn-<?= (int) $k->status_kunci === 1 ? 'success' : 'danger' ?>"
                                                 onclick="return confirm('<?= (int) $k->status_kunci === 1 ? 'Buka' : 'Kunci' ?> kunci <strong><?= html_escape($k->nama_kunci) ?></strong>?');">
                                             <i class="fas fa-<?= (int) $k->status_kunci === 1 ? 'unlock' : 'lock' ?>"></i>
@@ -154,11 +223,8 @@
                 <strong><i class="fas fa-bullseye"></i> Risk Appetite per Kategori</strong>
                 <form method="get" action="<?= base_url('manrisk/pengaturan') ?>" class="form-inline">
                     <label for="f_thn" class="mr-2 small">Tahun</label>
-                    <select name="tahun" id="f_thn" class="form-control form-control-sm mr-2">
-                        <?php foreach ($tahun_appetite as $t) : ?>
-                            <option value="<?= (int) $t->tahun ?>" <?= (int) $tahun === (int) $t->tahun ? 'selected' : '' ?>><?= (int) $t->tahun ?></option>
-                        <?php endforeach; ?>
-                        <option value="<?= (int) $tahun ?>" <?= !$tahun_appetite ? 'selected' : '' ?>><?= (int) $tahun ?></option>
+                    <select name="tahun" id="f_thn" class="form-control form-control-sm mr-2" onchange="this.form.submit()">
+                        <?php $this->load->view('manrisk/_tahun_options', ['daftar_tahun' => $daftar_tahun, 'tahun' => $tahun]); ?>
                     </select>
                     <button type="submit" class="btn btn-sm btn-outline-secondary">Tampilkan</button>
                 </form>

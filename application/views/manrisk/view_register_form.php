@@ -66,14 +66,16 @@ $angkaRkap = function ($v) {
                         <label for="segmen">Segmen Kode <span class="text-danger">*</span></label>
                         <select name="segmen" id="segmen" class="form-control">
                             <?php foreach ($segmen_list as $s) : ?>
-                                <option value="<?= html_escape($s) ?>"><?= html_escape($s) ?></option>
+                                <option value="<?= html_escape($s) ?>" <?= $s === $segmen_terpilih ? 'selected' : '' ?>><?= html_escape($s) ?></option>
                             <?php endforeach; ?>
-                            <option value="OPR" <?= !in_array('OPR', $segmen_list, true) ? 'selected' : '' ?>>OPR</option>
+                            <?php if (!in_array($segmen_terpilih, $segmen_list, true)) : ?>
+                                <option value="<?= html_escape($segmen_terpilih) ?>" selected><?= html_escape($segmen_terpilih) ?></option>
+                            <?php endif; ?>
                         </select>
                     </div>
                     <div class="form-group col-md-1">
                         <label for="kode_urut">Urut <span class="text-danger">*</span></label>
-                        <input type="number" name="kode_urut" id="kode_urut" class="form-control" min="1" value="1">
+                        <input type="number" name="kode_urut" id="kode_urut" class="form-control" min="1" value="<?= (int) $urut_terpilih ?>">
                         <small class="text-muted">Nomor dalam segmen.</small>
                     </div>
                     <div class="form-group col-md-2">
@@ -86,7 +88,7 @@ $angkaRkap = function ($v) {
                     <div class="form-group col-md-1">
                         <label for="tahun">Tahun <span class="text-danger">*</span></label>
                         <input type="number" name="tahun" id="tahun" class="form-control"
-                               min="2027" max="2099" value="<?= $e('tahun', 2027) ?>">
+                               min="2027" max="2099" value="<?= $e('tahun', isset($tahun) ? (int) $tahun : 2027) ?>">
                         <small class="text-muted">Tahun anggaran.</small>
                     </div>
                     <div class="form-group col-md-1">
@@ -617,7 +619,9 @@ $angkaRkap = function ($v) {
     function pad(n) { return n < 10 ? '0' + n : String(n); }
 
     function susun() {
-        if (isEdit && touched) return;
+        // Saat membuka data lama, jangan menimpa kode yang sudah tersimpan.
+        // Baru setelah pengguna mengubah segmen/urut, kode disusun ulang.
+        if (isEdit && !touched) return;
         var s = segmen.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'GEN';
         var u = parseInt(urut.value, 10);
         if (!u || u < 1) u = 1;
@@ -625,6 +629,7 @@ $angkaRkap = function ($v) {
     }
 
     segmen.addEventListener('change', function () {
+        touched = true;
         // ambil nomor urut berikutnya dari server untuk segmen terpilih
         var s = segmen.value;
         var xhr = new XMLHttpRequest();

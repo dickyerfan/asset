@@ -19,7 +19,7 @@ class Matrik extends MY_Controller
 
     public function index()
     {
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
         $f = [];
         if (!$this->aksesSemuaUnit()) {
             $f['id_upk'] = $this->unitPaksa();
@@ -49,6 +49,7 @@ class Matrik extends MY_Controller
             'residual'    => $residual,
             'tingkat'     => $tingkat,
             'warnaSkor'   => $warnaSkor,
+            'daftar_tahun' => $this->daftarTahun($tahun),
             'unit_list'   => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'kategori_list' => $this->Model_mri_master->getKategori(),
             'akses_semua' => $this->aksesSemuaUnit(),

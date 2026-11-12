@@ -31,7 +31,7 @@ class Monitoring extends MY_Controller
             return;
         }
 
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
         $f = ['tahun' => $tahun];
         if (!$this->aksesSemuaUnit()) {
             $f['id_upk'] = $this->unitPaksa();
@@ -55,9 +55,10 @@ class Monitoring extends MY_Controller
             'tahun'       => $tahun,
             'filter'      => $f,
             'baris'       => $baris,
+            'daftar_tahun' => $this->daftarTahun($tahun),
             'unit_list'   => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'akses_semua' => $this->aksesSemuaUnit(),
-            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('monitoring_risiko'),
+            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('monitoring_risiko', $tahun),
         ]);
     }
 
@@ -75,7 +76,7 @@ class Monitoring extends MY_Controller
         if (!$this->tolakBilaBukanUnit($r->id_upk, $this->tujuan)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('monitoring_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('monitoring_risiko', (int) $r->tahun)) {
             $this->pesan('Monitoring risiko sedang dikunci. Buka kunci pada Pengaturan terlebih dahulu.', 'warning');
             redirect($this->tujuan);
             return;
@@ -121,7 +122,7 @@ class Monitoring extends MY_Controller
 
         // Sinkronisasi ke Analisa hanya dari catatan terbaru, bukan koreksi catatan lama.
         $catatanTerbaru = isset($riwayat[0]) ? $riwayat[0] : null;
-        $analisaTerbuka = $this->Model_mri_pengaturan->bolehUbah('analisa_risiko');
+        $analisaTerbuka = $this->Model_mri_pengaturan->bolehUbah('analisa_risiko', (int) $r->tahun);
         $bolehSinkron   = $analisaTerbuka
             && $analisa
             && $skor['baru'] !== null
@@ -137,7 +138,7 @@ class Monitoring extends MY_Controller
         if ($this->diposting() && $this->form_validation->run() === true) {
             $d = [
                 'id_register'         => $r->id_register,
-                'tahun'               => (int) $this->input->post('tahun', true) ?: $this->tahunAktif(2027),
+                'tahun'               => (int) $this->input->post('tahun', true) ?: $this->tahunAktif(),
                 'triwulan'            => (int) $this->input->post('triwulan', true),
                 'status_tindakan'     => $this->teks('status_tindakan'),
                 'hasil_monitoring'    => $this->teks('hasil_monitoring'),
@@ -333,7 +334,7 @@ class Monitoring extends MY_Controller
         if (!$r || !$this->tolakBilaBukanUnit($r->id_upk, $this->tujuan)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('monitoring_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('monitoring_risiko', (int) $r->tahun)) {
             $this->pesan('Monitoring risiko sedang dikunci.', 'warning');
             redirect($this->tujuan);
             return;

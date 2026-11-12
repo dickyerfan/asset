@@ -149,7 +149,7 @@ class Komunikasi extends MY_Controller
             return;
         }
 
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
         $f = ['tahun' => $tahun];
 
         if (!$this->aksesSemuaUnit()) {
@@ -171,12 +171,7 @@ class Komunikasi extends MY_Controller
             $f['q'] = $q;
         }
 
-        $daftarTahun = $this->Model_mri_komunikasi->daftarTahun();
-        foreach ([2027, $tahun] as $t) {
-            if (!in_array((int) $t, $daftarTahun, true)) {
-                $daftarTahun[] = (int) $t;
-            }
-        }
+        $daftarTahun = $this->daftarTahun($tahun);
         rsort($daftarTahun);
 
         $this->render('manrisk/view_komunikasi', [
@@ -190,7 +185,7 @@ class Komunikasi extends MY_Controller
             'status_list'      => Model_mri_komunikasi::STATUS,
             'lanjut_list'      => Model_mri_komunikasi::STATUS_TINDAK_LANJUT,
             'akses_semua'      => $this->aksesSemuaUnit(),
-            'boleh_tulis'      => $this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko'),
+            'boleh_tulis'      => $this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko', $tahun),
         ]);
     }
 
@@ -213,7 +208,7 @@ class Komunikasi extends MY_Controller
             'title'       => 'DETAIL KOMUNIKASI',
             'catatan'     => $k,
             'foto'        => $this->Model_mri_komunikasi->getFoto($k->id_komunikasi),
-            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko'),
+            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko', (int) $k->tahun),
         ]);
     }
 
@@ -231,13 +226,12 @@ class Komunikasi extends MY_Controller
         if ($k && !$this->tolakBilaBukanMilik($k)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko')) {
+        $tahunForm = $k ? (int) $k->tahun : $this->tahunAktif();
+        if (!$this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko', $tahunForm)) {
             $this->pesan('Komunikasi & Konsultasi sedang dikunci. Buka kunci pada Pengaturan terlebih dahulu.', 'warning');
             redirect($this->tujuan);
             return;
         }
-
-        $tahunForm = $k ? (int) $k->tahun : $this->tahunAktif(2027);
 
         $this->form_validation->set_rules('tahun', 'Tahun', 'required|integer');
         $this->form_validation->set_rules('triwulan', 'Triwulan', 'required|integer|greater_than_equal_to[1]|less_than_equal_to[4]');
@@ -392,7 +386,7 @@ class Komunikasi extends MY_Controller
         if (!$this->tolakBilaBukanMilik($k)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko', (int) $k->tahun)) {
             $this->pesan('Komunikasi & Konsultasi sedang dikunci.', 'warning');
             redirect($this->tujuan);
             return;

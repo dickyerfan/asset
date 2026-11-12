@@ -18,7 +18,7 @@ class Status extends MY_Controller
 
     public function index()
     {
-        $tahun = $this->tahunAktif((int) date('Y') + 1);
+        $tahun = $this->tahunAktif();
 
         $status = $this->teks('status');
         if (!in_array($status, ['', 'Semua status', 'Selesai', 'Dalam proses', 'Belum mulai'], true)) {

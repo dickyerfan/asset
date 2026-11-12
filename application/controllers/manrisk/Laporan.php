@@ -29,7 +29,7 @@ class Laporan extends MY_Controller
 
     public function index()
     {
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
         $idUpk = null;
         if (!$this->aksesSemuaUnit()) {
             $idUpk = $this->unitPaksa();
@@ -47,8 +47,9 @@ class Laporan extends MY_Controller
             'tingkat'     => $this->Model_mri_master->getTingkat(),
             'unit_list'   => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'jenis'       => Model_mri_laporan::JENIS_LAPORAN,
+            'daftar_tahun' => $this->daftarTahun($tahun),
             'akses_semua' => $this->aksesSemuaUnit(),
-            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('laporan_risiko'),
+            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('laporan_risiko', $tahun),
             'tw_aktif'    => (int) ceil((int) date('n') / 3),
         ]);
     }
@@ -68,7 +69,10 @@ class Laporan extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('laporan_risiko')) {
+        $tahunForm = $l
+            ? (int) $l->tahun
+            : ((int) $this->input->post('tahun', true) ?: $this->tahunAktif());
+        if (!$this->Model_mri_pengaturan->bolehUbah('laporan_risiko', $tahunForm)) {
             $this->pesanLaporan('Laporan sedang dikunci. Buka kunci pada Pengaturan.', 'warning');
             redirect($this->tujuan);
             return;
@@ -142,7 +146,7 @@ class Laporan extends MY_Controller
         $this->render('manrisk/view_laporan_form', [
             'title'     => $id ? 'UBAH LAPORAN' : 'TAMBAH LAPORAN',
             'laporan'   => $l,
-            'tahun'     => $this->tahunAktif(2027),
+            'tahun'     => $this->tahunAktif(),
             'jenis'     => Model_mri_laporan::JENIS_LAPORAN,
             'unit_list' => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
         ]);
@@ -160,13 +164,13 @@ class Laporan extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('laporan_risiko')) {
+        $tahun    = max(2027, (int) $this->input->post('tahun', true));
+        if (!$this->Model_mri_pengaturan->bolehUbah('laporan_risiko', $tahun)) {
             $this->pesanLaporan('Laporan sedang dikunci.', 'warning');
             redirect($this->tujuan);
             return;
         }
 
-        $tahun    = max(2027, (int) $this->input->post('tahun', true));
         $triwulan = max(1, min(4, (int) $this->input->post('triwulan', true)));
         $jenis    = $this->teks('jenis_laporan');
         if (!in_array($jenis, Model_mri_laporan::JENIS_LAPORAN, true)) {
@@ -236,7 +240,7 @@ class Laporan extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('laporan_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('laporan_risiko', (int) $l->tahun)) {
             $this->pesanLaporan('Laporan sedang dikunci.', 'warning');
             redirect($this->tujuan);
             return;
@@ -337,7 +341,7 @@ class Laporan extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('laporan_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('laporan_risiko', (int) $l->tahun)) {
             $this->pesanLaporan('Laporan sedang dikunci.', 'warning');
             redirect($this->tujuan);
             return;

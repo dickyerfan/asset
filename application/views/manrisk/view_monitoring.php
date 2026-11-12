@@ -19,6 +19,33 @@ foreach ($baris as $b) {
         <?= $this->session->flashdata('info_monitoring'); ?>
         <?= $this->session->unset_userdata('info_monitoring'); ?>
 
+        <div class="card card-outline card-primary">
+            <div class="card-body py-2">
+                <form method="get" action="<?= base_url('manrisk/monitoring') ?>" class="form-inline">
+                    <div class="form-group mr-2 mb-0">
+                        <label for="f_thn" class="mr-2 mb-0">Tahun</label>
+                        <select name="tahun" id="f_thn" class="form-control" onchange="this.form.submit()">
+                            <?php $this->load->view('manrisk/_tahun_options', ['daftar_tahun' => $daftar_tahun, 'tahun' => $tahun]); ?>
+                        </select>
+                    </div>
+                    <?php if ($akses_semua) : ?>
+                        <div class="form-group mr-2 mb-0">
+                            <label for="f_upk" class="mr-2 mb-0">Unit</label>
+                            <select name="id_upk" id="f_upk" class="form-control" onchange="this.form.submit()">
+                                <option value="">Semua</option>
+                                <?php foreach ($unit_list as $u) : ?>
+                                    <option value="<?= (int) $u->id_bagian ?>" <?= isset($filter['id_upk']) && (string) $filter['id_upk'] === (string) $u->id_bagian ? 'selected' : '' ?>>
+                                        <?= html_escape($u->nama_bagian) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
+                    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Tampilkan</button></noscript>
+                </form>
+            </div>
+        </div>
+
         <div class="row align-items-center mb-2">
             <div class="col-md-8">
                 <h4 class="mb-0"><?= strtoupper($title) ?> <?= $tahun ?></h4>

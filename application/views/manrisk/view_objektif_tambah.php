@@ -69,7 +69,7 @@ $val = function ($k, $default = '') use ($obj) {
 
                 <div class="form-row">
                     <div class="form-group col-md-3">
-                        <label for="baseline_2026">Baseline 2026</label>
+                        <label for="baseline_2026">Baseline <?= (int) $tahun - 1 ?></label>
                         <input type="text" name="baseline_2026" id="baseline_2026" class="form-control" inputmode="decimal" placeholder="Contoh: 9.927.986.691" value="<?= html_escape($val('baseline_2026')) ?>">
                     </div>
                     <div class="form-group col-md-3">

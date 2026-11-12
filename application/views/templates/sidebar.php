@@ -675,6 +675,12 @@
                                     </a>
                                 </li>
                                 <li class="nav-item">
+                                    <a href="<?= base_url('manrisk/salin_tahun') ?>" class="nav-link">
+                                        <i class="fas fa-copy nav-icon"></i>
+                                        <p>Salin Tahun</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
                                     <a href="<?= base_url('manrisk/pengaturan') ?>" class="nav-link">
                                         <i class="fas fa-cog nav-icon"></i>
                                         <p>Pengaturan</p>

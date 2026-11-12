@@ -30,6 +30,7 @@ class Import extends MY_Controller
     {
         $hasil = $this->session->userdata($this->kunciHasil);
         $opsi  = $this->session->userdata($this->kunciOpsi);
+        $tahun = $this->tahunAktif();
 
         $this->render('manrisk/view_import', [
             'title'         => 'IMPOR RISK REGISTER (CSV)',
@@ -37,11 +38,11 @@ class Import extends MY_Controller
             'opsi'          => is_array($opsi) ? $opsi : [],
             'unit_list'     => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'kategori_list' => $this->Model_mri_master->getKategori(),
-            'lingkup_list'  => $this->Model_mri_lingkup->getLingkup($this->tahunAktif(2027)),
+            'lingkup_list'  => $this->Model_mri_lingkup->getLingkup($tahun),
             'tingkat'       => $this->Model_mri_master->getTingkat(),
-            'tahun'         => $this->tahunAktif(2027),
+            'tahun'         => $tahun,
             'akses_semua'   => $this->aksesSemuaUnit(),
-            'boleh_tulis'   => $this->Model_mri_pengaturan->bolehUbah('input_risiko'),
+            'boleh_tulis'   => $this->Model_mri_pengaturan->bolehUbah('input_risiko', $tahun),
         ]);
     }
 
@@ -52,8 +53,9 @@ class Import extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('input_risiko')) {
-            $this->pesan('Register sedang dikunci — impor dinonaktifkan.', 'warning');
+        $tahunImpor = (int) $this->input->post('tahun', true) ?: $this->tahunAktif();
+        if (!$this->Model_mri_pengaturan->bolehUbah('input_risiko', $tahunImpor)) {
+            $this->pesan('Register tahun ' . $tahunImpor . ' sedang dikunci — impor dinonaktifkan.', 'warning');
             redirect($this->tujuan);
             return;
         }
@@ -112,14 +114,18 @@ class Import extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('input_risiko')) {
-            $this->pesan('Register sedang dikunci — impor dinonaktifkan.', 'warning');
-            redirect($this->tujuan);
-            return;
-        }
 
         $hasil = $this->session->userdata($this->kunciHasil);
         $opsi  = $this->session->userdata($this->kunciOpsi);
+
+        $tahunImpor = is_array($opsi) && !empty($opsi['tahun'])
+            ? (int) $opsi['tahun']
+            : $this->tahunAktif();
+        if (!$this->Model_mri_pengaturan->bolehUbah('input_risiko', $tahunImpor)) {
+            $this->pesan('Register tahun ' . $tahunImpor . ' sedang dikunci — impor dinonaktifkan.', 'warning');
+            redirect($this->tujuan);
+            return;
+        }
 
         if (!$hasil || empty($hasil['rows'])) {
             $this->pesan('Tidak ada data pratinjau. Unggah file terlebih dahulu.', 'warning');

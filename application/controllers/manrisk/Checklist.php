@@ -18,7 +18,7 @@ class Checklist extends MY_Controller
 
     public function index()
     {
-        $tahun  = $this->tahunAktif((int) date('Y') + 1);
+        $tahun  = $this->tahunAktif();
         $id_upk = (int) $this->angka('id_upk', 0);
 
         // Akun unit hanya boleh melihat unitnya sendiri.
@@ -53,7 +53,7 @@ class Checklist extends MY_Controller
 
         $tahun = (int) $this->input->post('tahun');
         if ($tahun <= 0) {
-            $tahun = (int) date('Y') + 1;
+            $tahun = $this->tahunAktif();
         }
 
         $id_upk = (int) $this->input->post('id_upk');
@@ -159,7 +159,7 @@ class Checklist extends MY_Controller
         }
 
         redirect('manrisk/checklist?' . http_build_query([
-            'tahun'  => $tahun ?: ((int) date('Y') + 1),
+            'tahun'  => $tahun ?: $this->tahunAktif(),
             'id_upk' => $id_upk,
         ]));
     }

@@ -55,7 +55,7 @@ class Register extends MY_Controller
         if ($this->angka('id_objektif')) {
             $f['id_objektif'] = $this->angka('id_objektif');
         }
-        $f['tahun'] = $this->tahunAktif(2027);
+        $f['tahun'] = $this->tahunAktif();
         return $f;
     }
 
@@ -86,9 +86,10 @@ class Register extends MY_Controller
             'kategori_list'  => $this->Model_mri_master->getKategori(),
             'proses_list'    => $this->Model_mri_master->getProses(),
             'objektif_list'  => $this->Model_mri_lingkup->getObjektif($f['tahun']),
+            'daftar_tahun'   => $this->daftarTahun($f['tahun']),
             'tingkat'        => $this->Model_mri_master->getTingkat(),
             'akses_semua'    => $this->aksesSemuaUnit(),
-            'boleh_tulis'    => $this->Model_mri_pengaturan->bolehUbah('input_risiko'),
+            'boleh_tulis'    => $this->Model_mri_pengaturan->bolehUbah('input_risiko', $f['tahun']),
         ];
 
         $this->render('manrisk/view_register', $data);
@@ -123,7 +124,7 @@ class Register extends MY_Controller
             'tingkat'    => $this->Model_mri_master->getTingkat(),
             'owner_list' => $this->db->from('mri_risk_owner')->where('status', 1)->order_by('id_risk_owner', 'ASC')->get()->result(),
             'pic_list'   => $this->db->from('mri_pic')->where('status', 1)->order_by('nama_pic', 'ASC')->get()->result(),
-            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('input_risiko'),
+            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('input_risiko', (int) $r->tahun),
         ];
 
         $this->render('manrisk/view_register_detail', $data);
@@ -147,7 +148,44 @@ class Register extends MY_Controller
             }
         }
 
-        $boleh = $this->Model_mri_pengaturan->bolehUbah('input_risiko');
+        $tahunForm = $risiko ? (int) $risiko->tahun : $this->tahunAktif();
+
+        // Nilai awal segmen & urut: saat ubah, ambil dari kode risiko yang
+        // tersimpan; saat validasi gagal, ikuti pilihan terakhir pengguna.
+        // Simpan nilai asli dari database untuk dicek kembali jika form gagal validasi.
+        $kodeAcuanAwal = $risiko ? $risiko->kode_risiko : $this->Model_mri_register->kodeBerikut('OPR');
+        $kodeAcuan = $kodeAcuanAwal;
+        if ($this->diposting()) {
+            $kodeBaruPost = $this->teks('kode_risiko');
+            $kodeAcuan = $kodeBaruPost ?: $kodeAcuanAwal;
+        }
+        $segmenTerpilih = 'OPR';
+        $urutTerpilih = 1;
+        if (preg_match('/^IJT-([A-Za-z0-9]+)-(\d+)$/', strtoupper(trim($kodeAcuan)), $m)) {
+            $segmenTerpilih = $m[1];
+            $urutTerpilih = (int) $m[2];
+        }
+        // Jika edit dan kode asli ada, gunakan segment & urut dari kode asli
+        // Ini memastikan data lama tetap terlihat jika user tidak sentuh segmen/urut
+        if ($risiko && !$this->diposting()) {
+            $kodeLama = strtoupper(trim($risiko->kode_risiko));
+            if (preg_match('/^IJT-([A-Za-z0-9]+)-(\d+)$/', $kodeLama, $m)) {
+                $segmenTerpilih = $m[1];
+                $urutTerpilih = (int) $m[2];
+            }
+        }
+        if ($this->diposting()) {
+            $segmenPost = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $this->input->post('segmen')));
+            if ($segmenPost !== '') {
+                $segmenTerpilih = $segmenPost;
+            }
+            $urutPost = (int) $this->input->post('kode_urut');
+            if ($urutPost > 0) {
+                $urutTerpilih = $urutPost;
+            }
+        }
+
+        $boleh = $this->Model_mri_pengaturan->bolehUbah('input_risiko', $tahunForm);
         if (!$boleh) {
             $this->pesan('Register risiko sedang dikunci. Buka kunci pada Pengaturan terlebih dahulu.', 'warning');
             redirect($id ? 'manrisk/register/detail/' . $id : $this->tujuan);
@@ -249,17 +287,33 @@ class Register extends MY_Controller
             return;
         }
 
+        // Pilihan relasi: dari database saat membuka data lama
+        $prosesDipilih = $id ? array_column($this->Model_mri_register->getProses($id), 'id_proses') : [];
+        $objektifDipilih = $id ? array_column($this->Model_mri_register->getObjektifTerkait($id), 'id_objektif') : [];
+        // Jika form diposting (submit), gabungkan dengan nilai POST agar centang tidak hilang
+        // tapi pastikan nilai asli dari database tetap menjadi referensi utama
+        if ($this->diposting()) {
+            $prosesPost = array_map('intval', (array) $this->input->post('proses'));
+            $objektifPost = array_map('intval', (array) $this->input->post('objektif'));
+            // Gunakan POST value jika ada, otherwise tetap gunakan nilai dari database
+            $prosesDipilih = !$this->input->post('proses') ? $prosesDipilih : $prosesPost;
+            $objektifDipilih = !$this->input->post('objektif') ? $objektifDipilih : $objektifPost;
+        }
+
         $data = [
             'title'          => $id ? 'UBAH RISIKO' : 'TAMBAH RISIKO',
             'risiko'         => $risiko,
+            'tahun'          => $tahunForm,
             'akibat'         => $id ? $this->Model_mri_register->getAkibat($id) : [],
-            'proses_dipilih' => $id ? array_column($this->Model_mri_register->getProses($id), 'id_proses') : [],
-            'objektif_dipilih' => $id ? array_column($this->Model_mri_register->getObjektifTerkait($id), 'id_objektif') : [],
+            'proses_dipilih' => $prosesDipilih,
+            'objektif_dipilih' => $objektifDipilih,
+            'segmen_terpilih' => $segmenTerpilih,
+            'urut_terpilih'   => $urutTerpilih,
             'unit_list'      => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'kategori_list'  => $this->Model_mri_master->getKategori(),
             'proses_list'    => $this->Model_mri_master->getProses(),
-            'objektif_list'  => $this->Model_mri_lingkup->getObjektif($this->tahunAktif(2027)),
-            'lingkup_list'   => $this->Model_mri_lingkup->getLingkup($this->tahunAktif(2027)),
+            'objektif_list'  => $this->Model_mri_lingkup->getObjektif($tahunForm),
+            'lingkup_list'   => $this->Model_mri_lingkup->getLingkup($tahunForm),
             'saran_kode'     => $id && $risiko ? $risiko->kode_risiko
                 : $this->Model_mri_register->kodeBerikut('OPR'),
             'segmen_list'    => $this->Model_mri_register->daftarSegmen(),
@@ -284,7 +338,7 @@ class Register extends MY_Controller
         if (!$this->tolakBilaBukanUnit($r->id_upk, $this->tujuan)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('input_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('input_risiko', (int) $r->tahun)) {
             $this->pesan('Register sedang dikunci.', 'warning');
             redirect('manrisk/register/detail/' . $id);
             return;

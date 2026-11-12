@@ -76,6 +76,12 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
             <div class="card-header">
                 <form method="get" action="<?= base_url('manrisk/objektif') ?>" class="form-inline">
                     <div class="form-group mr-2 mb-2">
+                        <label for="f_thn" class="mr-2">Tahun</label>
+                        <select name="tahun" id="f_thn" class="form-control" onchange="this.form.submit()">
+                            <?php $this->load->view('manrisk/_tahun_options', ['daftar_tahun' => $daftar_tahun, 'tahun' => $tahun]); ?>
+                        </select>
+                    </div>
+                    <div class="form-group mr-2 mb-2">
                         <label for="f_sts" class="mr-2">Rekonsiliasi</label>
                         <select name="status_rekonsiliasi" id="f_sts" class="form-control">
                             <option value="">Semua</option>
@@ -98,7 +104,7 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
             </div>
             <div class="col-md-4 text-md-right">
                 <?php if ($boleh_tulis) : ?>
-                    <a href="<?= base_url('manrisk/objektif/tambah') ?>" class="btn btn-primary btn-sm">
+                    <a href="<?= base_url('manrisk/objektif/tambah?tahun=' . (int) $tahun) ?>" class="btn btn-primary btn-sm">
                         <i class="fas fa-plus-circle"></i> Tambah Objektif
                     </a>
                 <?php else : ?>
@@ -137,7 +143,7 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
                         <tr>
                             <th>Bagian</th>
                             <th>Indikator Objektif</th>
-                            <th class="text-center">Baseline 2026</th>
+                            <th class="text-center">Baseline <?= (int) $tahun - 1 ?></th>
                             <th class="text-center">Target RKAP <?= $tahun ?></th>
                             <th class="text-center">Satuan</th>
                             <th>Sumber Nilai</th>

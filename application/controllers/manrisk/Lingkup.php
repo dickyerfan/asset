@@ -26,7 +26,7 @@ class Lingkup extends MY_Controller
             $this->form($id);
             return;
         }
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
 
         $this->render('manrisk/view_lingkup', [
             'title'       => 'LINGKUP PENERAPAN',
@@ -36,8 +36,9 @@ class Lingkup extends MY_Controller
             'rekap'       => $this->Model_mri_lingkup->rekapRekonsiliasi($tahun),
             'unit_list'   => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'risiko'      => $this->Model_mri_register->getListDenganSkor(['tahun' => $tahun]),
+            'daftar_tahun' => $this->daftarTahun($tahun),
             'akses_semua' => $this->aksesSemuaUnit(),
-            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('input_risiko'),
+            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('input_risiko', $tahun),
         ]);
     }
 
@@ -50,7 +51,10 @@ class Lingkup extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('input_risiko')) {
+        $tahunForm = $l
+            ? (int) $l->tahun
+            : ((int) $this->input->post('tahun', true) ?: $this->tahunAktif());
+        if (!$this->Model_mri_pengaturan->bolehUbah('input_risiko', $tahunForm)) {
             $this->pesan('Lingkup penerapan sedang dikunci.', 'warning');
             redirect($this->tujuan);
             return;
@@ -91,7 +95,7 @@ class Lingkup extends MY_Controller
             'title'       => $id ? 'UBAH LINGKUP' : 'TAMBAH LINGKUP',
             'lingkup'     => $l,
             'unit_list'   => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
-            'tahun'       => $this->tahunAktif(2027),
+            'tahun'       => $this->tahunAktif(),
             'akses_semua' => $this->aksesSemuaUnit(),
         ]);
     }

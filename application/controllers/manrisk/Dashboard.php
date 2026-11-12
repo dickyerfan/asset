@@ -21,7 +21,7 @@ class Dashboard extends MY_Controller
 
     public function index()
     {
-        $tahun = $this->tahunAktif(date('Y') + 1); // default tahun aktif, jika tidak ada filter
+        $tahun = $this->tahunAktif(); // ?tahun= -> setting tahun aktif -> tahun berjalan
 
         $f = [];
         $id_upk = $this->angka('id_upk');
@@ -54,7 +54,7 @@ class Dashboard extends MY_Controller
             'kategori_list' => $this->Model_mri_master->getKategori(),
             'lingkup'     => $this->Model_mri_lingkup->getLingkupAktif($tahun),
             'akses_semua' => $this->aksesSemuaUnit(),
-            'daftar_tahun' => $this->daftarTahun(),
+            'daftar_tahun' => $this->daftarTahun($tahun),
             'matriks'       => $this->Model_mri_dashboard->matriks($tahun, $f),
             'matriks_res'   => $this->Model_mri_dashboard->matriksResidual($tahun, $f),
             'alur'          => $this->Model_mri_dashboard->ringkasAlur($tahun),
@@ -65,21 +65,4 @@ class Dashboard extends MY_Controller
         $this->render('manrisk/view_dashboard', $data);
     }
 
-    /**
-     * Daftar tahun yang punya data register (untuk dropdown filter).
-     * @return array
-     */
-    private function daftarTahun()
-    {
-        $tahun = $this->db->select('tahun')->distinct()->order_by('tahun', 'DESC')->get('mri_register')->result();
-        $out = [];
-        foreach ($tahun as $t) {
-            $out[] = (int) $t->tahun;
-        }
-        if (!in_array(2027, $out, true)) {
-            $out[] = 2027;
-            sort($out);
-        }
-        return $out;
-    }
 }

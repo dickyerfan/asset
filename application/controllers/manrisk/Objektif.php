@@ -21,7 +21,7 @@ class Objektif extends MY_Controller
 
     public function index()
     {
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
         // Unit aktif: null untuk Admin/role lintas unit, id unit untuk UPK/unit lain.
         $unitSaya = $this->aksesSemuaUnit() ? null : $this->unitPaksa();
         $f = ['tahun' => $tahun];
@@ -71,7 +71,7 @@ class Objektif extends MY_Controller
             }
         }
         $boleh_tulis = $isAdmin
-            || $this->Model_mri_pengaturan->bolehUbah('objektif_risiko');
+            || $this->Model_mri_pengaturan->bolehUbah('objektif_risiko', $tahun);
 
         $this->render('manrisk/view_objektif', [
             'title'       => 'OBJEKTIF RKAP',
@@ -81,6 +81,7 @@ class Objektif extends MY_Controller
             'terikat'     => $terikat,
             'rekap'       => $rekap,
             'lingkup_list' => $this->Model_mri_lingkup->getLingkup($tahun),
+            'daftar_tahun' => $this->daftarTahun($tahun),
             'akses_semua' => $this->aksesSemuaUnit(),
             'boleh_tulis' => $boleh_tulis,
         ]);
@@ -104,7 +105,7 @@ class Objektif extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        if (!$this->bolehAdmin() && !$this->Model_mri_pengaturan->bolehUbah('objektif_risiko')) {
+        if (!$this->bolehAdmin() && !$this->Model_mri_pengaturan->bolehUbah('objektif_risiko', (int) $o->tahun)) {
             $this->pesan('Objektif RKAP sedang dikunci.', 'warning');
             redirect($this->tujuan);
             return;
@@ -171,17 +172,17 @@ class Objektif extends MY_Controller
     /** Form ubah objektif (GET). */
     public function ubah($id = null)
     {
-        if (!$this->bolehUbah()) {
-            $this->pesan('Objektif RKAP sedang dikunci. Hanya admin yang dapat mengubah.', 'warning');
-            return;
-        }
-
         $o = $this->Model_mri_lingkup->getObjektifById($id);
         if (!$o) {
             $this->pesan('Objektif tidak ditemukan.', 'warning');
             redirect($this->tujuan);
             return;
         }
+        if (!$this->bolehAdmin() && !$this->kunciTerbuka((int) $o->tahun)) {
+            $this->pesan('Objektif RKAP sedang dikunci. Hanya admin yang dapat mengubah.', 'warning');
+            return;
+        }
+
         if (!$this->unitBoleh($o)) {
             $this->pesan('Objektif berada di luar unit Anda.', 'warning');
             redirect($this->tujuan);
@@ -247,7 +248,7 @@ class Objektif extends MY_Controller
         $status = $this->teks('status_rekonsiliasi');
 
         $data = [
-            'tahun'                => (int) $this->teks('tahun') ?: $this->tahunAktif(2027),
+            'tahun'                => (int) $this->teks('tahun') ?: $this->tahunAktif(),
             'indikator'            => $indikator,
             'nilai_rkap'           => $target,
             'baseline_2026'        => $baseline,
@@ -348,7 +349,7 @@ class Objektif extends MY_Controller
     /** Render form tambah / ubah objektif. */
     private function renderForm($o)
     {
-        $tahun = $o ? (int) $o->tahun : $this->tahunAktif(2027);
+        $tahun = $o ? (int) $o->tahun : $this->tahunAktif();
 
         // UPK hanya melihat unitnya sendiri pada pilihan Unit / Bagian.
         $unitList = $this->db->from('bagian_upk');
@@ -364,14 +365,15 @@ class Objektif extends MY_Controller
             'unit_list'    => $unitList,
             'proses_list'  => $this->db->from('mri_proses')->order_by('kode_proses', 'ASC')->get()->result(),
             'lingkup_list' => $this->Model_mri_lingkup->getLingkup($tahun),
-            'boleh_tulis'  => $this->bolehTambah(),
+            'boleh_tulis'  => $this->bolehAdmin()
+                || $this->Model_mri_pengaturan->bolehUbah('objektif_risiko', $tahun),
         ]);
     }
 
     /** @return bool false bila terkunci (sudah mengirim pesan & redirect). */
-    private function kunciTerbuka()
+    private function kunciTerbuka($tahun = null)
     {
-        if ($this->Model_mri_pengaturan->bolehUbah('objektif_risiko')) {
+        if ($this->Model_mri_pengaturan->bolehUbah('objektif_risiko', $tahun)) {
             return true;
         }
         $this->pesan('Objektif RKAP sedang dikunci.', 'warning');

@@ -23,18 +23,51 @@ class Pengaturan extends MY_Controller
 
     public function index()
     {
-        $tahun = $this->angka('tahun') ?: (int) date('Y');
+        $tahun = $this->tahunAktif();
+        $tahunAktif = $this->Model_mri_pengaturan->getTahunAktif();
 
         $this->render('manrisk/view_pengaturan', [
-            'title'         => 'PENGATURAN MODUL',
-            'tahun'         => $tahun,
-            'kunci'         => $this->Model_mri_pengaturan->getKunci(),
-            'appetite'      => $this->Model_mri_pengaturan->getAppetite($tahun),
-            'tahun_appetite' => $this->Model_mri_pengaturan->getTahunAppetite(),
-            'kategori_list' => $this->Model_mri_master->getKategori(),
-            'tingkat'       => $this->Model_mri_master->getTingkat(),
-            'akses_semua'   => $this->aksesSemuaUnit(),
+            'title'          => 'PENGATURAN MODUL',
+            'tahun'          => $tahun,
+            'tahun_aktif'    => $tahunAktif > 0 ? $tahunAktif : $tahun,
+            'tahun_berjalan' => (int) date('Y'),
+            'daftar_tahun'   => $this->daftarTahun($tahun),
+            'kunci'          => $this->Model_mri_pengaturan->getKunci($tahun),
+            'appetite'       => $this->Model_mri_pengaturan->getAppetite($tahun),
+            'kategori_list'  => $this->Model_mri_master->getKategori(),
+            'tingkat'        => $this->Model_mri_master->getTingkat(),
+            'akses_semua'    => $this->aksesSemuaUnit(),
         ]);
+    }
+
+    /** Simpan tahun aktif modul (satu sumber kebenaran untuk semua halaman). */
+    public function simpan_tahun()
+    {
+        if (!$this->diposting()) {
+            redirect($this->tujuan);
+            return;
+        }
+        if (!$this->aksesSemuaUnit()) {
+            $this->pesan('Hanya Administrator, Keuangan, Publik, atau Auditor yang boleh mengubah tahun aktif.', 'danger');
+            redirect($this->tujuan);
+            return;
+        }
+
+        $tahun = (int) $this->input->post('tahun_aktif', true);
+        if ($tahun < 2027) {
+            $this->pesan('Tahun aktif minimal <strong>2027</strong> (modul baru manajemen risiko).', 'warning');
+            redirect($this->tujuan);
+            return;
+        }
+
+        $ok = $this->Model_mri_pengaturan->setTahunAktif($tahun);
+        $this->pesan(
+            $ok
+                ? 'Tahun aktif manajemen risiko diset ke <strong>' . $tahun . '</strong>. Seluruh halaman akan memakai tahun ini bila tidak ada pilihan lain.'
+                : 'Gagal menyimpan tahun aktif.',
+            $ok ? 'success' : 'danger'
+        );
+        redirect($this->tujuan . '?tahun=' . $tahun);
     }
 
     /** Kunci / buka satu kunci transaksi. */
@@ -49,21 +82,26 @@ class Pengaturan extends MY_Controller
             redirect($this->tujuan);
             return;
         }
-        $k = $this->Model_mri_pengaturan->getKunciByKode($kode);
+        $tahun = $this->angka('tahun');
+        if ($tahun === null || $tahun <= 0) {
+            $tahun = $this->tahunAktif();
+        }
+
+        $k = $this->Model_mri_pengaturan->getKunciByKode($kode, $tahun);
         if (!$k) {
             $this->pesan('Kunci tidak ditemukan.', 'warning');
-            redirect($this->tujuan);
+            redirect($this->tujuan . '?tahun=' . $tahun);
             return;
         }
 
         $baru = ((int) $k->status_kunci) === 1 ? 0 : 1;
-        $this->Model_mri_pengaturan->setKunci($kode, $baru);
+        $this->Model_mri_pengaturan->setKunci($kode, $baru, $tahun);
 
         $this->pesan(
-            'Kunci <strong>' . html_escape($k->nama_kunci) . '</strong> '
+            'Kunci <strong>' . html_escape($k->nama_kunci) . '</strong> tahun <strong>' . $tahun . '</strong> '
             . ($baru ? 'diaktifkan — modul dikunci.' : 'dinonaktifkan — modul dapat diubah.')
         );
-        redirect($this->tujuan);
+        redirect($this->tujuan . '?tahun=' . $tahun);
     }
 
     /** Simpan / ubah risk appetite satu kategori. */
@@ -79,7 +117,7 @@ class Pengaturan extends MY_Controller
             return;
         }
 
-        $tahun = (int) $this->input->post('tahun', true) ?: (int) date('Y');
+        $tahun = (int) $this->input->post('tahun', true) ?: $this->tahunAktif();
         $data = [
             'tahun'           => $tahun,
             'id_kategori'     => $this->angka('id_kategori'),
@@ -108,8 +146,8 @@ class Pengaturan extends MY_Controller
         }
 
         $this->Model_mri_pengaturan->simpanAppetite($id, $data);
-        $this->pesan('Risk appetite kategori <strong>' . html_escape($data['id_kategori']) . '</strong> disimpan.');
-        redirect($this->tujuan);
+        $this->pesan('Risk appetite kategori <strong>' . html_escape($data['id_kategori']) . '</strong> tahun <strong>' . $tahun . '</strong> disimpan.');
+        redirect($this->tujuan . '?tahun=' . $tahun);
     }
 
     // =================================================================

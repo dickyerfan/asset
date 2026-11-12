@@ -40,7 +40,7 @@ class Analisa extends MY_Controller
         if ($this->teks('q') !== '') {
             $f['q'] = $this->teks('q');
         }
-        $f['tahun'] = $this->tahunAktif(2027);
+        $f['tahun'] = $this->tahunAktif();
         return $f;
     }
 
@@ -73,8 +73,9 @@ class Analisa extends MY_Controller
             'kategori_list'  => $this->Model_mri_master->getKategori(),
             'tingkat'        => $this->Model_mri_master->getTingkat(),
             'teranalisa'     => $teranalisa,
+            'daftar_tahun'   => $this->daftarTahun($f['tahun']),
             'akses_semua'    => $this->aksesSemuaUnit(),
-            'boleh_tulis'    => $this->Model_mri_pengaturan->bolehUbah('analisa_risiko'),
+            'boleh_tulis'    => $this->Model_mri_pengaturan->bolehUbah('analisa_risiko', $f['tahun']),
         ]);
     }
 
@@ -92,7 +93,7 @@ class Analisa extends MY_Controller
         if (!$this->tolakBilaBukanUnit($r->id_upk, $this->tujuan)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('analisa_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('analisa_risiko', (int) $r->tahun)) {
             $this->pesan('Analisa risiko sedang dikunci. Buka kunci pada Pengaturan terlebih dahulu.', 'warning');
             redirect('manrisk/register/detail/' . $r->id_register);
             return;

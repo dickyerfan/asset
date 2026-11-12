@@ -79,7 +79,7 @@ $fotoAda = function ($nama) {
             </div>
             <div class="col-md-4 text-md-right">
                 <?php if ($boleh_tulis) : ?>
-                    <a href="<?= base_url('manrisk/komunikasi/form') ?>" class="btn btn-primary">
+                    <a href="<?= base_url('manrisk/komunikasi/form?tahun=' . (int) $tahun) ?>" class="btn btn-primary">
                         <i class="fas fa-plus"></i> Tambah Sesi
                     </a>
                 <?php endif; ?>
@@ -213,7 +213,7 @@ $fotoAda = function ($nama) {
                                 <td colspan="10" class="text-center text-muted py-4">
                                     Belum ada sesi komunikasi pada filter ini.
                                     <?php if ($boleh_tulis) : ?>
-                                        <br><a href="<?= base_url('manrisk/komunikasi/form') ?>" class="btn btn-sm btn-primary mt-2">
+                                        <br><a href="<?= base_url('manrisk/komunikasi/form?tahun=' . (int) $tahun) ?>" class="btn btn-sm btn-primary mt-2">
                                             <i class="fas fa-plus"></i> Catat Sesi Pertama
                                         </a>
                                     <?php endif; ?>

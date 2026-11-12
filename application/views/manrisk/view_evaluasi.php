@@ -85,6 +85,12 @@ foreach ($daftar as $r) {
         <div class="card card-outline card-primary">
             <div class="card-header">
                 <form method="get" action="<?= base_url('manrisk/evaluasi') ?>" class="form-inline">
+                    <div class="form-group mr-2 mb-2">
+                        <label for="f_thn" class="mr-2">Tahun</label>
+                        <select name="tahun" id="f_thn" class="form-control" onchange="this.form.submit()">
+                            <?php $this->load->view('manrisk/_tahun_options', ['daftar_tahun' => $daftar_tahun, 'tahun' => $tahun]); ?>
+                        </select>
+                    </div>
                     <?php if ($akses_semua) : ?>
                         <div class="form-group mr-2 mb-2">
                             <label for="f_upk" class="mr-2">Unit</label>

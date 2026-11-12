@@ -26,7 +26,7 @@ class Perlakuan extends MY_Controller
     // ------------------------------------------------------------------
     public function index()
     {
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
         $f = ['tahun' => $tahun];
         if (!$this->aksesSemuaUnit()) {
             $f['id_upk'] = $this->unitPaksa();
@@ -70,9 +70,10 @@ class Perlakuan extends MY_Controller
             'tanpa_rencana' => $tanpaRencana,
             'rekap'         => $rekap,
             'strategi'      => $this->Model_mri_perlakuan::LABEL_STRATEGI,
+            'daftar_tahun'  => $this->daftarTahun($tahun),
             'unit_list'     => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'akses_semua'   => $this->aksesSemuaUnit(),
-            'boleh_tulis'   => $this->Model_mri_pengaturan->bolehUbah('penanganan_risiko'),
+            'boleh_tulis'   => $this->Model_mri_pengaturan->bolehUbah('penanganan_risiko', $tahun),
         ]);
     }
 
@@ -90,7 +91,7 @@ class Perlakuan extends MY_Controller
         if (!$this->tolakBilaBukanUnit($r->id_upk, $this->tujuan)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('penanganan_risiko')) {
+        if (!$this->Model_mri_pengaturan->bolehUbah('penanganan_risiko', (int) $r->tahun)) {
             $this->pesan('Perlakuan risiko sedang dikunci. Buka kunci pada Pengaturan terlebih dahulu.', 'warning');
             redirect($this->tujuan);
             return;

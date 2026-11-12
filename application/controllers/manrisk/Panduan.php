@@ -26,7 +26,7 @@ class Panduan extends MY_Controller
 
     public function index()
     {
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
 
         $this->render('manrisk/view_panduan', [
             'title'   => 'PETUNJUK PENGGUNAAN',
@@ -45,7 +45,7 @@ class Panduan extends MY_Controller
      */
     public function pengisian()
     {
-        $tahun = $this->tahunAktif(2027);
+        $tahun = $this->tahunAktif();
 
         // progres ringkas tiap tahap agar panduan terasa "hidup"
         $alur = $this->Model_mri_dashboard->ringkasAlur($tahun);

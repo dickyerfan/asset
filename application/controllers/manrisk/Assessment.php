@@ -127,6 +127,7 @@ class Assessment extends MY_Controller
             'unit_list'   => $unitList,
             'nama_unit'   => $namaUnit,
             'tingkat'     => $this->Model_mri_master->getTingkat(),
+            'daftar_tahun' => $this->daftarTahun($f['tahun']),
             'akses_semua' => $this->aksesSemuaUnit(),
             'tanpa_unit'  => !$this->aksesSemuaUnit() && $this->unitPaksa() === null,
         ];
@@ -135,7 +136,7 @@ class Assessment extends MY_Controller
     /** Filter halaman: tahun, unit, tingkat, dan kata kunci. */
     private function filter()
     {
-        $f = ['tahun' => $this->tahunAktif(2027)];
+        $f = ['tahun' => $this->tahunAktif()];
 
         if (!$this->aksesSemuaUnit()) {
             $unit = $this->unitPaksa();

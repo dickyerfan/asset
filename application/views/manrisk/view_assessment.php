@@ -96,7 +96,9 @@ $eksporUrl = base_url('manrisk/assessment/ekspor') . ($qs !== '' ? '?' . $qs : '
 
                     <div class="form-group mr-2 mb-2">
                         <label for="f_thn" class="mr-2">Tahun</label>
-                        <input type="number" name="tahun" id="f_thn" class="form-control" style="width:100px" value="<?= (int) $tahun ?>">
+                        <select name="tahun" id="f_thn" class="form-control" onchange="this.form.submit()">
+                            <?php $this->load->view('manrisk/_tahun_options', ['daftar_tahun' => $daftar_tahun, 'tahun' => $tahun]); ?>
+                        </select>
                     </div>
 
                     <button type="submit" class="neumorphic-button mb-2">

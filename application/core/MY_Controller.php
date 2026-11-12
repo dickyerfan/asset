@@ -141,15 +141,91 @@ class MY_Controller extends CI_Controller
         );
     }
 
+    /** Cache tahun aktif dari setting agar tidak query berulang. */
+    private $tahunAktifCache = null;
+
     /**
-     * Tahun berjalan untuk filter: ?tahun= atau default 2027
-     * (modul ini khusus risiko 2027 ke atas; 2025-2026 tetap di legacy).
+     * Tahun siklus manajemen risiko yang dipakai halaman ini.
+     *
+     * Urutan resolusi:
+     *   1. parameter URL ?tahun=
+     *   2. setting tahun_aktif (menu Pengaturan)
+     *   3. $default bila diberikan
+     *   4. fallback aman: tahun berjalan, minimal 2027
+     *
+     * @param int|null $default
      * @return int
      */
-    protected function tahunAktif($default = 2027)
+    protected function tahunAktif($default = null)
     {
         $t = (int) $this->input->get('tahun');
-        return $t ?: $default;
+        if ($t > 0) {
+            return $t;
+        }
+
+        if ($this->tahunAktifCache === null) {
+            $this->load->model('Model_mri_pengaturan');
+            $this->tahunAktifCache = (int) $this->Model_mri_pengaturan->getTahunAktif();
+        }
+        if ($this->tahunAktifCache > 0) {
+            return $this->tahunAktifCache;
+        }
+
+        if ($default !== null) {
+            return (int) $default;
+        }
+
+        $kini = (int) date('Y');
+        return $kini < 2027 ? 2027 : $kini;
+    }
+
+    /**
+     * Daftar tahun untuk dropdown filter.
+     *
+     * Menggabungkan tahun yang benar-benar ada di tabel manrisk dengan
+     * tahun aktif, tahun berjalan, tahun berikutnya, dan tahun yang sedang
+     * dipilih. Selalu memuat minimal 2027 (modul baru).
+     *
+     * @param int|null $tahunTerpilih
+     * @return int[]
+     */
+    protected function daftarTahun($tahunTerpilih = null)
+    {
+        $tahun = [];
+
+        foreach ([
+            'mri_register',
+            'mri_lingkup',
+            'mri_objektif',
+            'mri_monitoring',
+            'mri_laporan',
+            'mri_appetite',
+            'mri_checklist_target',
+            'mri_komunikasi',
+            'mri_riwayat_skor',
+        ] as $tabel) {
+            if (!$this->db->table_exists($tabel) || !$this->db->field_exists('tahun', $tabel)) {
+                continue;
+            }
+            foreach ($this->db->select('tahun')->distinct()->from($tabel)->get()->result() as $r) {
+                $tahun[] = (int) $r->tahun;
+            }
+        }
+
+        $kini = (int) date('Y');
+        $tahun[] = $this->tahunAktif();
+        $tahun[] = $kini;
+        $tahun[] = $kini + 1;
+        if ($tahunTerpilih !== null && (int) $tahunTerpilih > 0) {
+            $tahun[] = (int) $tahunTerpilih;
+        }
+
+        $tahun = array_values(array_unique(array_filter($tahun, function ($t) {
+            return (int) $t >= 2027;
+        })));
+        sort($tahun);
+
+        return $tahun;
     }
 
     /**

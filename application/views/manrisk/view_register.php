@@ -108,8 +108,8 @@ $badge = function ($level) use ($warnaLevel) {
 
                     <div class="form-group mr-2 mb-2">
                         <label for="f_thn" class="mr-2">Tahun</label>
-                        <select name="tahun" id="f_thn" class="form-control">
-                            <option value="<?= (int) $tahun ?>" selected><?= (int) $tahun ?></option>
+                        <select name="tahun" id="f_thn" class="form-control" onchange="this.form.submit()">
+                            <?php $this->load->view('manrisk/_tahun_options', ['daftar_tahun' => $daftar_tahun, 'tahun' => $tahun]); ?>
                         </select>
                     </div>
 
@@ -130,7 +130,7 @@ $badge = function ($level) use ($warnaLevel) {
             </div>
             <div class="col-md-5 text-md-right">
                 <?php if ($boleh_tulis) : ?>
-                    <a href="<?= base_url('manrisk/register/form') ?>" class="btn btn-primary">
+                    <a href="<?= base_url('manrisk/register/form?tahun=' . (int) $tahun) ?>" class="btn btn-primary">
                         <i class="fas fa-plus"></i> Tambah Risiko
                     </a>
                 <?php else : ?>
