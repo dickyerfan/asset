@@ -34,6 +34,7 @@
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
 
                 <?php if ($this->session->userdata('bagian') != 'Auditor') : ?>
+                    <!-- Menu Aset dan Penyusutan (lama) - dinonaktifkan sementara; hapus pembuka dan penutup komentar ini untuk mengaktifkan kembali.
                     <li class="nav-item has-treeview">
                         <a href="#" class="nav-link">
                             <i class="nav-icon fas fa-warehouse"></i>
@@ -43,7 +44,7 @@
                             </p>
                         </a>
                         <ul class="nav nav-treeview">
-                            <!-- Menu Rekap Penyusutan -->
+                            <?php /* Menu Rekap Penyusutan */ ?>
                             <li class="nav-item">
                                 <a href="<?= base_url('dashboard_asset') ?>" class="nav-link">
                                     <i class="fas fa-tachometer-alt nav-icon"></i>
@@ -57,7 +58,7 @@
                                     <p>Total Penyusutan</p>
                                 </a>
                             </li>
-                            <!-- Submenu Detail Penyusutan -->
+                            <?php /* Submenu Detail Penyusutan */ ?>
                             <li class="nav-item has-treeview">
                                 <a href="#" class="nav-link">
                                     <i class="fas fa-box nav-icon"></i>
@@ -93,7 +94,7 @@
                                         </a></li>
                                 </ul>
                             </li>
-                            <!-- Menu Jurnal dan Amortisasi -->
+                            <?php /* Menu Jurnal dan Amortisasi */ ?>
                             <li class="nav-item">
                                 <a href="<?= base_url('jurnal') ?>" class="nav-link">
                                     <i class="fas fa-paper-plane nav-icon"></i>
@@ -106,14 +107,14 @@
                                     <p>Amortisasi</p>
                                 </a>
                             </li>
-                            <!-- Menu Daftar dan Detail Asset -->
+                            <?php /* Menu Daftar dan Detail Asset */ ?>
                             <li class="nav-item">
                                 <a href="<?= base_url('asset/asset_semua') ?>" class="nav-link">
                                     <i class="fas fa-chart-pie nav-icon"></i>
                                     <p>Daftar Semua Asset</p>
                                 </a>
                             </li>
-                            <!-- Submenu Detail Asset -->
+                            <?php /* Submenu Detail Asset */ ?>
                             <li class="nav-item has-treeview">
                                 <a href="#" class="nav-link">
                                     <i class="fas fa-copy nav-icon"></i>
@@ -152,7 +153,68 @@
 
                         </ul>
                     </li>
+                    -->
 
+                    <!-- Menu Penyusutan -->
+                    <li class="nav-item has-treeview">
+                        <a href="#" class="nav-link">
+                            <i class="nav-icon fas fa-calculator"></i>
+                            <p>
+                                Asset & Penyusutan
+                                <i class="right fas fa-angle-left"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="<?= base_url('asset_baru/asset') ?>" class="nav-link">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Daftar Aset</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="<?= base_url('asset_baru/asset_rekap') ?>" class="nav-link">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Rekap Aset</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="<?= base_url('asset_baru/penyusutan') ?>" class="nav-link">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Penyusutan</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="<?= base_url('asset_baru/amortisasi') ?>" class="nav-link">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Amortisasi</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="<?= base_url('asset_baru/jurnal') ?>" class="nav-link">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Jurnal</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="<?= base_url('asset_baru/tutup_buku') ?>" class="nav-link">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Tutup Buku</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="<?= base_url('asset_baru/referensi') ?>" class="nav-link">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Referensi</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="<?= base_url('asset_baru/panduan') ?>" class="nav-link">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Panduan</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
 
                     <li class="nav-item">
                         <a href="#" class="nav-link">

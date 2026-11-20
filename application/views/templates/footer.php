@@ -4,7 +4,8 @@
     </div> -->
     <!-- <strong>Copyright &copy; 2024 Pdam Bondowoso.</strong> All rights reserved. -->
     <button id="btn-up"><i class="fas fa-chevron-circle-up logo"></i></button>
-    <div class="text-muted">Built With <span class="text-danger">&hearts;</span> by DIE Art'S Production <?= date('Y'); ?></div>
+    <div class="text-muted">Built With <span class="text-danger">&hearts;</span> by DIE Art'S Production 2026</div>
+    <!-- <div class="text-muted">Built With <span class="text-danger">&hearts;</span> by DIE Art'S Production <?= date('Y'); ?></div> -->
 </footer>
 <aside class="control-sidebar control-sidebar-dark">
 
