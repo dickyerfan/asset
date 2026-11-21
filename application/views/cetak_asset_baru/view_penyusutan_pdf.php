@@ -68,7 +68,7 @@
         <table style="width:100%; border-collapse:collapse; margin:0;">
             <tr>
                 <td style="border:none; padding:0; width:48px; vertical-align:middle;">
-                    <img src="<?= base_url('assets/img/logo_ijen_tirta.png') ?>" alt="Logo" style="height:44px; display:block;">
+                    <img src="<?= ab_logo_data_uri() ?>" alt="Logo" style="height:44px; display:block;">
                 </td>
                 <td style="border:none; padding:0 0 0 8px; vertical-align:middle;">
                     <div style="font-size:12.5px; font-weight:bold; line-height:1.25;">PERUMDAM IJEN TIRTA</div>

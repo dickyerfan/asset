@@ -150,3 +150,37 @@ if (!function_exists('ab_tahun_pilihan')) {
         return range($tahun_awal, $akhir);
     }
 }
+
+if (!function_exists('ab_logo_data_uri')) {
+    /**
+     * Logo dalam bentuk data URI untuk cetak PDF (Dompdf).
+     *
+     * Dompdf di server Linux sering gagal mengambil gambar lewat URL
+     * (base_url) karena masalah host, port, atau izin akses jaringan.
+     * Membaca berkas langsung dari disk lalu menanamkannya sebagai
+     * data:image/png;base64 membuat logo selalu ikut tercetak.
+     *
+     * @param string $berkas nama berkas di assets/img
+     * @return string data URI, atau URL biasa bila berkas tidak terbaca
+     */
+    function ab_logo_data_uri($berkas = 'logo_ijen_tirta.png')
+    {
+        $jalur = FCPATH . 'assets/img/' . $berkas;
+
+        if (is_readable($jalur)) {
+            $isi = file_get_contents($jalur);
+            if ($isi !== false && $isi !== '') {
+                $jenis = 'image/png';
+                if (preg_match('/\.jpe?g$/i', $berkas)) {
+                    $jenis = 'image/jpeg';
+                } elseif (preg_match('/\.gif$/i', $berkas)) {
+                    $jenis = 'image/gif';
+                }
+
+                return 'data:' . $jenis . ';base64,' . base64_encode($isi);
+            }
+        }
+
+        return base_url('assets/img/' . $berkas);
+    }
+}
