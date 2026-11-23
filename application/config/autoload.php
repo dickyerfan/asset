@@ -89,7 +89,7 @@ $autoload['drivers'] = array();
 |
 |	$autoload['helper'] = array('url', 'file');
 */
-$autoload['helper'] = array('url', 'file', 'form', 'download', 'tanggal');
+$autoload['helper'] = array('url', 'file', 'form', 'download', 'tanggal', 'logo_pdf');
 
 /*
 | -------------------------------------------------------------------

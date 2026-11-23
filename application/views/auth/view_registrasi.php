@@ -20,7 +20,7 @@
     <div class="login-box">
         <div class="card card-outline card-primary">
             <div class="card-header text-center">
-                <img src="<?= base_url('assets/img/pdam_biru.png') ?>" alt="" style="width:25% ;">
+                <img src="<?= base_url('assets/img/logo_ijen_tirta.png') ?>" alt="Logo Ijen Tirta" style="width:25% ;">
                 <h1 class="h2 text-primary mt-2 mb-2 font-weight-bold">Silakan <?= strtoupper($title); ?></h1>
             </div>
             <div class="card-body">

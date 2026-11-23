@@ -136,11 +136,11 @@
             <tbody>
                 <tr>
                     <td width="10%">
-                        <img src="<?= base_url('assets/img/pdam_biru.png'); ?>" alt="Logo" width="40">
+                        <img src="<?= logo_pdf_data_uri() ?>" alt="Logo" width="40">
                     </td>
                     <td>
-                        <p>Perusahaan Daerah Air Minum</p>
-                        <p>Kabupaten Bondowoso</p>
+                        <p>Perumdam Ijen Tirta</p>
+                        <p>Bondowoso</p>
                     </td>
                 </tr>
             </tbody>

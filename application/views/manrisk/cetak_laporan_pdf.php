@@ -33,6 +33,7 @@
 <body>
 
 <div class="header">
+    <img src="<?= logo_pdf_data_uri() ?>" alt="Logo" style="height:52px; display:block; margin:0 auto 6px;">
     <h2>PERUMDAM IJEN TIRTA</h2>
     <h3>SISTEM MANAJEMEN RISIKO</h3>
     <p>Laporan sesuai SNI ISO 31000:2018 &middot; Dokumentasi MR A10.1</p>

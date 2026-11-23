@@ -88,7 +88,7 @@ class Tambah_sr extends CI_Controller
 
         $this->pdf->setPaper('folio', 'landscape');
         $this->pdf->filename = "tambah_sr-{$tahun}.pdf";
-        $this->pdf->generate('langgan/cetak_tambah_sr_pdf', $data);
+        $this->pdf->generate('langganan/cetak_tambah_sr_pdf', $data);
     }
 
 

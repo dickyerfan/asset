@@ -81,7 +81,7 @@ class Lr_sak_ep extends CI_Controller
         $data['tahun_lalu'] = $tahun - 1;
 
         $data['title'] = 'LAPORAN LABA - RUGI DAN PENGHASILAN KOMPREHENSIP LAIN';
-        $data['lr_sak_ep'] = $this->Model_lap_keuangan->get_all_lr_sak_ep($tahun);
+        $data['lr_sak_ep'] = $this->Model_labarugi->get_all_sak_ep($tahun);
 
         $this->pdf->setPaper('folio', 'portrait');
         $this->pdf->filename = "lr_sak_ep-{$tahun}.pdf";

@@ -17,6 +17,12 @@ class Pdf
     public function __construct()
     {
         $this->filename = "laporan.pdf";
+
+        // Pastikan helper logo tersedia untuk semua cetak PDF, termasuk
+        // bila daftar helper pada config/autoload.php belum diperbarui.
+        if (function_exists('get_instance')) {
+            get_instance()->load->helper('logo_pdf');
+        }
     }
 
     /**

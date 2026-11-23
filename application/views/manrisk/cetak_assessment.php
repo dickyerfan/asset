@@ -132,6 +132,10 @@ $rp = function ($angka) {
         <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
     </div>
 
+    <div style="text-align:center; margin-bottom:6px;">
+        <img src="<?= logo_pdf_data_uri() ?>" alt="Logo" style="height:48px;">
+    </div>
+
     <h1>RISK ASSESSMENT &mdash; IDENTIFIKASI, ANALISIS, DAN EVALUASI RISIKO</h1>
     <div class="sub">Rencana Pengendalian &amp; Penanganan Risiko</div>
     <div class="meta">
