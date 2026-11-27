@@ -107,7 +107,7 @@
             <col style="width:7%">
             <col style="width:4%">
             <col style="width:4.5%">
-            <col style="width:4.5%">
+            <!-- <col style="width:4.5%"> -->
             <col style="width:9%">
         </colgroup>
         <thead>
@@ -121,7 +121,7 @@
                 <th>Tanggal</th>
                 <th>Umur</th>
                 <th>Tarif</th>
-                <th>Metode</th>
+                <!-- <th>Metode</th> -->
                 <th>Harga Perolehan</th>
             </tr>
         </thead>
@@ -144,15 +144,15 @@
                     <td class="kecil"><?= html_escape($a->upk) ?></td>
                     <td class="tengah"><?= ab_tanggal($a->tanggal) ?></td>
                     <td class="tengah"><?= (int) $a->umur ?></td>
-                    <td class="kanan"><?= ab_angka($a->tarif, 3) ?></td>
-                    <td class="tengah"><?= html_escape($a->metode) ?></td>
+                    <td class="kanan"><?= ab_angka($a->tarif, 1) ?></td>
+                    <!-- <td class="tengah"><?= html_escape($a->metode) ?></td> -->
                     <td class="kanan"><?= ab_angka($a->harga_perolehan) ?></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
         <tfoot>
             <tr class="total">
-                <td colspan="10" class="kanan">Total <?= number_format(count($daftar), 0, ',', '.') ?> aset</td>
+                <td colspan="9" class="kanan">Total <?= number_format(count($daftar), 0, ',', '.') ?> aset</td>
                 <td class="kanan"><?= ab_angka($jumlah_hp) ?></td>
             </tr>
         </tfoot>

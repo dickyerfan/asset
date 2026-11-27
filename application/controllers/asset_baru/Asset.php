@@ -92,8 +92,8 @@ class Asset extends Asset_baru_Controller
         if (!$this->boleh_cetak($filter, count($daftar))) {
             $this->pesan(
                 'Cetak daftar aset dibatasi <strong>' . self::BATAS_CETAK . '</strong> baris.'
-                . ' Pilih golongan, kelompok, UPK, atau kata kunci lebih dulu'
-                . ' (sekarang <strong>' . number_format(count($daftar), 0, ',', '.') . '</strong> baris).',
+                    . ' Pilih golongan, kelompok, UPK, atau kata kunci lebih dulu'
+                    . ' (sekarang <strong>' . number_format(count($daftar), 0, ',', '.') . '</strong> baris).',
                 'warning'
             );
             redirect('asset_baru/asset?' . $this->kueri($filter));
@@ -250,8 +250,8 @@ class Asset extends Asset_baru_Controller
         if (!$this->boleh_cetak($filter, count($daftar))) {
             $this->pesan(
                 'Cetak daftar aset penambahan dibatasi <strong>' . self::BATAS_CETAK . '</strong> baris.'
-                . ' Pilih golongan, kelompok, UPK, atau kata kunci lebih dulu'
-                . ' (sekarang <strong>' . number_format(count($daftar), 0, ',', '.') . '</strong> baris).',
+                    . ' Pilih golongan, kelompok, UPK, atau kata kunci lebih dulu'
+                    . ' (sekarang <strong>' . number_format(count($daftar), 0, ',', '.') . '</strong> baris).',
                 'warning'
             );
             redirect('asset_baru/asset/asset_tambah_tahun?' . $this->kueri($filter));
@@ -413,8 +413,8 @@ class Asset extends Asset_baru_Controller
         if (!$this->boleh_cetak($filter, count($daftar))) {
             $this->pesan(
                 'Cetak daftar aset pengurangan dibatasi <strong>' . self::BATAS_CETAK . '</strong> baris.'
-                . ' Pilih golongan, kelompok, UPK, atau kata kunci lebih dulu'
-                . ' (sekarang <strong>' . number_format(count($daftar), 0, ',', '.') . '</strong> baris).',
+                    . ' Pilih golongan, kelompok, UPK, atau kata kunci lebih dulu'
+                    . ' (sekarang <strong>' . number_format(count($daftar), 0, ',', '.') . '</strong> baris).',
                 'warning'
             );
             redirect('asset_baru/asset/asset_kurang_tahun?' . $this->kueri($filter));

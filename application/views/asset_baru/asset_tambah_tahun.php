@@ -111,13 +111,16 @@ $semua_bulan_url = base_url('asset_baru/asset/asset_tambah_tahun?' . http_build_
                         <thead>
                             <tr class="text-center">
                                 <th>No</th>
-                                <th>No Per</th>
-                                <th>Nama Per</th>
+                                <th style="width: 90px;">No Per</th>
                                 <th>Nama Asset</th>
-                                <th>Lokasi</th>
-                                <th>Tanggal</th>
+                                <th style="width: 300px;">Golongan</th>
+                                <th>Kelompok</th>
+                                <th>UPK</th>
+                                <th>Umur</th>
+                                <th>Tarif</th>
+                                <th style="width: 120px;">Tanggal</th>
                                 <th>Rupiah</th>
-                                <th>Ket</th>
+                                <!-- <th>Ket</th> -->
                             </tr>
                         </thead>
                         <tbody>
@@ -131,16 +134,17 @@ $semua_bulan_url = base_url('asset_baru/asset/asset_tambah_tahun?' . http_build_
                                     <tr>
                                         <td class="text-center"><?= $no++; ?></td>
                                         <td><?= $row->kode_asset; ?></td>
-                                        <td>
+                                        <td><?= $row->nama_asset; ?></td>
+                                        <td><?= $row->golongan; ?></td>
+                                        <!-- <td>
                                             <?php
-                                            $nama_perkiraan = $row->nama_asset;
-                                            if (strlen($nama_perkiraan) > 35) {
-                                                $nama_perkiraan = substr($nama_perkiraan, 0, 35) . '...';
+                                            $nama_perkiraan = $row->golongan;
+                                            if (strlen($nama_perkiraan) > 80) {
+                                                $nama_perkiraan = substr($nama_perkiraan, 0, 80) . '...';
                                             }
                                             ?>
                                             <?= $nama_perkiraan; ?>
-                                        </td>
-                                        <td><?= $row->nama_asset; ?></td>
+                                        </td> -->
                                         <td>
                                             <?php if ($row->kelompok == 2) : ?>
                                                 <span>Kantor Pusat</span>
@@ -148,18 +152,21 @@ $semua_bulan_url = base_url('asset_baru/asset/asset_tambah_tahun?' . http_build_
                                                 <?= $row->kelompok; ?>
                                             <?php endif; ?>
                                         </td>
+                                        <td><?= $row->upk; ?></td>
+                                        <td class="text-center"><?= $row->umur; ?></td>
+                                        <td class="text-right"><?= number_format($row->tarif, 1, ',', '.'); ?></td>
                                         <td class="text-center"><?= date('d-m-Y', strtotime($row->tanggal)); ?></td>
                                         <td class="text-right"><?= number_format($row->harga_perolehan, 0, ',', '.'); ?></td>
-                                        <td class="text-center"><?= (isset($row->keterangan) && $row->keterangan != '') ? $row->keterangan : '-' ?></td>
+                                        <!-- <td class="text-center"><?= (isset($row->keterangan) && $row->keterangan != '') ? $row->keterangan : '-' ?></td> -->
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </tbody>
                         <tfoot>
                             <tr class="text-center bg-light">
-                                <th colspan="6" class="text-right">Total</th>
+                                <th colspan="9" class="text-right">Total</th>
                                 <th class="text-right"><?= number_format($ringkasan_tampil['hp'], 0, ',', '.') ?></th>
-                                <th></th>
+
                             </tr>
                         </tfoot>
                     </table>
