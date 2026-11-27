@@ -63,6 +63,11 @@ class Pdf
 
         $ci = &get_instance(); // Mendapatkan instance CodeIgniter
 
+        // Tangkap output tak sengaja (notice/warning PHP) saat view
+        // dirender. Bila ikut terkirim, berkas PDF menjadi rusak dan
+        // browser menampilkan "Failed to load PDF document".
+        ob_start();
+
         $html = $ci->load->view($view, $data, TRUE);
 
         $dompdf->loadHtml($html);
@@ -72,6 +77,11 @@ class Pdf
 
         // Render the PDF
         $dompdf->render();
+
+        // Buang output tersebut sebelum PDF dikirim ke browser.
+        if (ob_get_level() > 0) {
+            ob_end_clean();
+        }
 
         // Output the generated PDF to the browser
         $dompdf->stream($this->filename, array("Attachment" => false));

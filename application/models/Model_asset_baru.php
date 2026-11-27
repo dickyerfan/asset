@@ -55,7 +55,9 @@ class Model_asset_baru extends CI_Model
             $this->db->where('YEAR(tanggal)', (int) $filter['tahun']);
         }
 
-        $this->db->order_by('kode_asset', 'ASC');
+        // Urut menurut angka kode, bukan teks, supaya AST-10000 tetap
+        // berada setelah AST-9999 ketika jumlah aset melewati 9.999.
+        $this->db->order_by('CAST(SUBSTRING(kode_asset, 5) AS UNSIGNED)', 'ASC', false);
 
         return $this->db->get()->result();
     }

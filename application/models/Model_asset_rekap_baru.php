@@ -14,6 +14,7 @@ class Model_asset_rekap_baru extends CI_Model
     public function __construct()
     {
         parent::__construct();
+        $this->load->helper('asset_baru');
         $this->load->library('penyusutan_engine');
     }
 
@@ -31,7 +32,7 @@ class Model_asset_rekap_baru extends CI_Model
         if ($unit === 'amdk' || $unit === 'perumdam') {
             $amdk = $unit === 'amdk';
             foreach ($rows as $id => $r) {
-                $milik_amdk = (string) $r->upk === self::UPK_AMDK;
+                $milik_amdk = ab_upk_amdk($r->upk);
                 if ($milik_amdk !== $amdk) {
                     unset($rows[$id]);
                 }
@@ -58,21 +59,11 @@ class Model_asset_rekap_baru extends CI_Model
         $urutan = $this->urutan($kolom);
         $hasil = array();
 
-        foreach ($urutan as $kunci => $no) {
-            if (!isset($data[$kunci])) {
-                continue;
-            }
-            $hasil[$kunci] = $data[$kunci];
-            $hasil[$kunci]['urutan'] = $no;
-        }
-
-        // Kunci yang tidak ada di daftar resmi tetap ditampilkan di bawah.
         foreach ($data as $kunci => $d) {
-            if (isset($hasil[$kunci])) {
-                continue;
-            }
+            // Nama UPK dicocokkan lewat kunci yang diseragamkan.
+            $cari = ($kolom === 'upk') ? ab_upk_kunci($kunci) : $kunci;
             $hasil[$kunci] = $d;
-            $hasil[$kunci]['urutan'] = 999;
+            $hasil[$kunci]['urutan'] = isset($urutan[$cari]) ? $urutan[$cari] : 999;
         }
 
         uasort($hasil, function ($a, $b) {
@@ -253,8 +244,8 @@ class Model_asset_rekap_baru extends CI_Model
                 // Urutkan UPK sesuai daftar resmi.
                 $kunci_upk = array_keys($isi);
                 usort($kunci_upk, function ($a, $b) use ($urutan_upk) {
-                    $ia = isset($urutan_upk[$a]) ? $urutan_upk[$a] : 999;
-                    $ib = isset($urutan_upk[$b]) ? $urutan_upk[$b] : 999;
+                    $ia = isset($urutan_upk[ab_upk_kunci($a)]) ? $urutan_upk[ab_upk_kunci($a)] : 999;
+                    $ib = isset($urutan_upk[ab_upk_kunci($b)]) ? $urutan_upk[ab_upk_kunci($b)] : 999;
 
                     return $ia <=> $ib;
                 });
@@ -393,8 +384,8 @@ class Model_asset_rekap_baru extends CI_Model
 
             $kunci_upk = array_keys($isi);
             usort($kunci_upk, function ($a, $b) use ($urutan_upk) {
-                $ia = isset($urutan_upk[$a]) ? $urutan_upk[$a] : 999;
-                $ib = isset($urutan_upk[$b]) ? $urutan_upk[$b] : 999;
+                $ia = isset($urutan_upk[ab_upk_kunci($a)]) ? $urutan_upk[ab_upk_kunci($a)] : 999;
+                $ib = isset($urutan_upk[ab_upk_kunci($b)]) ? $urutan_upk[ab_upk_kunci($b)] : 999;
 
                 return $ia <=> $ib;
             });
@@ -495,7 +486,7 @@ class Model_asset_rekap_baru extends CI_Model
         if ($upk === 'Pusat/Bondowoso') {
             return 'Kantor Pusat';
         }
-        if ($upk === self::UPK_AMDK) {
+        if (ab_upk_amdk($upk)) {
             return 'AMDK';
         }
 
@@ -689,7 +680,7 @@ class Model_asset_rekap_baru extends CI_Model
     {
         $hasil = array();
         foreach ($this->db->order_by('urutan', 'ASC')->get('asset_baru_upk')->result() as $u) {
-            $hasil[$u->nama_upk] = (int) $u->urutan;
+            $hasil[ab_upk_kunci($u->nama_upk)] = (int) $u->urutan;
         }
 
         return $hasil;
@@ -705,7 +696,7 @@ class Model_asset_rekap_baru extends CI_Model
             }
         } elseif ($kolom === 'upk') {
             foreach ($this->db->order_by('urutan', 'ASC')->get('asset_baru_upk')->result() as $u) {
-                $hasil[$u->nama_upk] = (int) $u->urutan;
+                $hasil[ab_upk_kunci($u->nama_upk)] = (int) $u->urutan;
             }
         }
 

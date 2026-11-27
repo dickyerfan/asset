@@ -120,7 +120,12 @@ sort($opsi_kelompok);
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
-                                <small class="text-muted">Pilihan mengikuti golongan yang dipilih.</small>
+                                <small class="text-muted d-block">Pilihan mengikuti golongan yang dipilih.</small>
+                                <small class="text-muted d-block" id="petunjuk-kelompok-bondowoso" style="<?= $gol_terpilih === 'Instalasi Transmisi & Distribusi' ? '' : 'display:none' ?>">
+                                    Untuk <strong>Pipa Transmisi dan Distribusi</strong> dan <strong>Meter Air Yang Terpasang</strong>:
+                                    pilih varian <strong>UPK Bondowoso</strong> hanya bila UPK-nya <strong>Pusat/Bondowoso</strong>.
+                                    UPK lain pilih nama tanpa akhiran.
+                                </small>
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -274,6 +279,7 @@ sort($opsi_kelompok);
         var tarif = document.getElementById('pilih-tarif');
         var metode = document.getElementById('metode-nilai');
         var metodeTampil = document.getElementById('metode-tampil');
+        var petunjukBondowoso = document.getElementById('petunjuk-kelompok-bondowoso');
 
         if (!golongan || !kelompok) {
             return;
@@ -317,6 +323,14 @@ sort($opsi_kelompok);
             });
 
             kelompok.disabled = (g === '');
+        }
+
+        function perbaruiPetunjukKelompok() {
+            if (!petunjukBondowoso) {
+                return;
+            }
+            petunjukBondowoso.style.display =
+                golongan.value === 'Instalasi Transmisi & Distribusi' ? '' : 'none';
         }
 
         /* ----------------------------------------------------------
@@ -449,6 +463,7 @@ sort($opsi_kelompok);
          * -------------------------------------------------------- */
         golongan.addEventListener('change', function() {
             isiKelompok('');
+            perbaruiPetunjukKelompok();
             if (klasifikasi) {
                 klasifikasi.value = '';
             }
@@ -505,6 +520,7 @@ sort($opsi_kelompok);
 
         // Saat Sunting, nilai aset lama tidak boleh tertimpa. Cukup tampilkan
         // saran agar pengguna tahu klasifikasi yang cocok.
+        perbaruiPetunjukKelompok();
         terapkanSaran(false);
     })();
 </script>

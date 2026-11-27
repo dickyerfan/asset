@@ -18,6 +18,7 @@ class Model_penyusutan_baru extends CI_Model
     public function __construct()
     {
         parent::__construct();
+        $this->load->helper('asset_baru');
         $this->load->library('penyusutan_engine');
     }
 
@@ -43,14 +44,27 @@ class Model_penyusutan_baru extends CI_Model
             }
 
             if (!empty($filter['unit']) && in_array($filter['unit'], array('perumdam', 'amdk'), true)) {
-                $milik_amdk = (string) $r->upk === self::UPK_AMDK;
+                $milik_amdk = ab_upk_amdk($r->upk);
                 if ($milik_amdk !== ($filter['unit'] === 'amdk')) {
                     continue;
                 }
             }
 
             foreach (array('golongan', 'kelompok', 'upk', 'metode', 'status_tahun') as $kolom) {
-                if (!empty($filter[$kolom]) && (string) $r->$kolom !== (string) $filter[$kolom]) {
+                if (empty($filter[$kolom])) {
+                    continue;
+                }
+
+                // Nama UPK dibandingkan lewat kunci yang diseragamkan,
+                // supaya pilihan "A M D K" tetap menemukan "UPK A M D K".
+                if ($kolom === 'upk') {
+                    if (ab_upk_kunci($r->upk) !== ab_upk_kunci($filter[$kolom])) {
+                        continue 2;
+                    }
+                    continue;
+                }
+
+                if ((string) $r->$kolom !== (string) $filter[$kolom]) {
                     continue 2;
                 }
             }
@@ -73,7 +87,7 @@ class Model_penyusutan_baru extends CI_Model
 
         $upk = array();
         foreach ($this->db->order_by('urutan', 'ASC')->get('asset_baru_upk')->result() as $u) {
-            $upk[$u->nama_upk] = (int) $u->urutan;
+            $upk[ab_upk_kunci($u->nama_upk)] = (int) $u->urutan;
         }
 
         uasort($rows, function ($a, $b) use ($golongan, $upk) {
@@ -83,13 +97,17 @@ class Model_penyusutan_baru extends CI_Model
                 return $ga <=> $gb;
             }
 
-            $ua = isset($upk[$a->upk]) ? $upk[$a->upk] : 999;
-            $ub = isset($upk[$b->upk]) ? $upk[$b->upk] : 999;
+            $ka = ab_upk_kunci($a->upk);
+            $kb = ab_upk_kunci($b->upk);
+            $ua = isset($upk[$ka]) ? $upk[$ka] : 999;
+            $ub = isset($upk[$kb]) ? $upk[$kb] : 999;
             if ($ua !== $ub) {
                 return $ua <=> $ub;
             }
 
-            return strcmp((string) $a->kode_asset, (string) $b->kode_asset);
+            // strnatcmp membandingkan angka di dalam teks, sehingga
+            // AST-10000 diurutkan setelah AST-9999 (bukan sebelumnya).
+            return strnatcmp((string) $a->kode_asset, (string) $b->kode_asset);
         });
 
         return $rows;
@@ -133,15 +151,23 @@ class Model_penyusutan_baru extends CI_Model
         $rows = $this->penyusutan_engine->hitung((int) $tahun);
         $data = $this->penyusutan_engine->kelompokkan($rows, 'upk');
 
-        $hasil = array();
+        // Urutan resmi dicocokkan lewat kunci yang sudah diseragamkan,
+        // supaya "A M D K", "AMDK", dan "UPK A M D K" dianggap sama.
+        $urutan = array();
         foreach ($this->db->order_by('urutan', 'ASC')->get('asset_baru_upk')->result() as $u) {
-            $k = $u->nama_upk;
-            if (!isset($data[$k])) {
-                continue;
-            }
-            $hasil[$k] = $data[$k];
-            $hasil[$k]['urutan'] = (int) $u->urutan;
+            $urutan[ab_upk_kunci($u->nama_upk)] = (int) $u->urutan;
         }
+
+        $hasil = array();
+        foreach ($data as $nama => $d) {
+            $kunci = ab_upk_kunci($nama);
+            $hasil[$nama] = $d;
+            $hasil[$nama]['urutan'] = isset($urutan[$kunci]) ? $urutan[$kunci] : 999;
+        }
+
+        uasort($hasil, function ($a, $b) {
+            return $a['urutan'] <=> $b['urutan'];
+        });
 
         return $hasil;
     }
@@ -292,7 +318,7 @@ class Model_penyusutan_baru extends CI_Model
         if ($upk === 'Pusat/Bondowoso') {
             return 'Kantor Pusat';
         }
-        if ($upk === self::UPK_AMDK) {
+        if (ab_upk_amdk($upk)) {
             return 'AMDK';
         }
 

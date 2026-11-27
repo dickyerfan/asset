@@ -4,20 +4,29 @@ $bulan_terpilih = (string) $filter['bulan'];
 $tahun_terpilih = (int) $filter['tahun'];
 $no_per_terpilih = (string) $filter['golongan'];
 $id_bagian_terpilih = (string) $filter['kelompok'];
+$upk_terpilih = (string) $filter['upk'];
+$cari_terpilih = (string) $filter['cari'];
 $label_bulan = ($bulan_terpilih !== '' && isset($bulan_nama[$bulan_terpilih]))
     ? $bulan_nama[$bulan_terpilih]
     : 'Semua Bulan';
 
-// Tautan cetak mengikuti saringan yang sedang tampil.
+// Tautan cetak mengikuti saringan yang sedang tampil. Kunci bulan selalu
+// disertakan (boleh kosong) supaya "Semua Bulan" tidak kembali ke bulan
+// berjalan saat dicetak.
 $print_q = array_filter(array(
     'tahun'    => $tahun_terpilih,
     'bulan'    => $bulan_terpilih,
     'golongan' => $no_per_terpilih,
     'kelompok' => $id_bagian_terpilih,
-), function ($v) {
-    return $v !== '' && $v !== null;
-});
+    'upk'      => $upk_terpilih,
+    'cari'     => $cari_terpilih,
+), function ($v, $k) {
+    return $k === 'bulan' || ($v !== '' && $v !== null);
+}, ARRAY_FILTER_USE_BOTH);
 $print_url = base_url('asset_baru/asset/asset_tambah_cetak?' . http_build_query($print_q));
+$semua_bulan_q = $print_q;
+$semua_bulan_q['bulan'] = '';
+$semua_bulan_url = base_url('asset_baru/asset/asset_tambah_tahun?' . http_build_query($semua_bulan_q));
 ?>
 <section class="content">
     <div class="container-fluid">
@@ -33,8 +42,12 @@ $print_url = base_url('asset_baru/asset/asset_tambah_cetak?' . http_build_query(
                     </div>
                     <div class="btn-group btn-group-sm">
                         <a href="<?= base_url('asset_baru/asset') ?>" class="btn btn-light">Kembali</a>
-                        <a href="<?= base_url('asset_baru/asset/asset_tambah_tahun') ?>" class="btn btn-outline-light">Semua</a>
-                        <a href="<?= $print_url ?>" class="btn btn-secondary"><i class="fas fa-print"></i> Cetak</a>
+                        <a href="<?= $semua_bulan_url ?>" class="btn btn-outline-secondary">Semua Bulan</a>
+                        <?php if ($boleh_cetak) : ?>
+                            <a href="<?= $print_url ?>" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fas fa-print"></i> Cetak</a>
+                        <?php else : ?>
+                            <button type="button" class="btn btn-secondary" disabled title="Pilih saringan lebih dulu; cetak dibatasi <?= (int) $batas_cetak ?> baris."><i class="fas fa-print"></i> Cetak</button>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -42,7 +55,7 @@ $print_url = base_url('asset_baru/asset/asset_tambah_cetak?' . http_build_query(
             <div class="card-body">
                 <form method="get" action="" style="margin-bottom: 15px; background: #f8f9fa; padding: 10px; border-radius: 4;">
                     <div class="row">
-                        <div class="col-md-3">
+                        <div class="col-md-6 col-lg-2">
                             <select name="bulan" class="form-control form-control-sm" onchange="this.form.submit()">
                                 <option value="" <?= $bulan_terpilih == '' ? 'selected' : '' ?>>Semua Bulan</option>
                                 <?php foreach ($bulan_nama as $k => $v) : ?>
@@ -50,7 +63,7 @@ $print_url = base_url('asset_baru/asset/asset_tambah_cetak?' . http_build_query(
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-6 col-lg-2">
                             <select name="tahun" class="form-control form-control-sm" onchange="this.form.submit()">
                                 <?php
                                 $opsi_tahun = range(min(2025, $tahun_terpilih), max((int) date('Y'), $tahun_terpilih));
@@ -60,24 +73,38 @@ $print_url = base_url('asset_baru/asset/asset_tambah_cetak?' . http_build_query(
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3">
-                            <select name="golongan" class="form-control form-control-sm" onchange="this.form.submit()">
+                        <div class="col-md-6 col-lg-3">
+                            <select name="golongan" class="form-control form-control-sm" onchange="this.form.kelompok.value=''; this.form.submit()">
                                 <option value="">Semua Golongan</option>
                                 <?php foreach ($golongan as $g) : ?>
                                     <option value="<?= html_escape($g->nama_golongan) ?>" <?= $no_per_terpilih == $g->nama_golongan ? 'selected' : '' ?>><?= html_escape($g->nama_golongan) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-6 col-lg-3">
                             <select name="kelompok" class="form-control form-control-sm" onchange="this.form.submit()">
-                                <option value="">Semua Unit/UPK</option>
+                                <option value="">Semua Kelompok</option>
                                 <?php foreach ($kelompok as $k) : ?>
                                     <option value="<?= html_escape($k) ?>" <?= $id_bagian_terpilih == $k ? 'selected' : '' ?>><?= html_escape($k) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                        <div class="col-md-6 col-lg-2">
+                            <select name="upk" class="form-control form-control-sm" onchange="this.form.submit()">
+                                <option value="">Semua UPK</option>
+                                <?php foreach ($upk as $u) : ?>
+                                    <option value="<?= html_escape($u->nama_upk) ?>" <?= $upk_terpilih == $u->nama_upk ? 'selected' : '' ?>><?= html_escape($u->nama_upk) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </div>
                 </form>
+
+                <div class="ab-kecil text-muted mb-2">
+                    Cetak aktif bila hasil filter tidak lebih dari <?= (int) $batas_cetak ?> baris
+                    (sekarang <?= number_format(count($daftar), 0, ',', '.') ?> baris).
+                    Pilih bulan sebelumnya atau <strong>Semua Bulan</strong> untuk melihat data lain pada tahun ini.
+                </div>
 
                 <div class="table-responsive">
                     <table id="contoh" class="table table-bordered table-striped table-hover">

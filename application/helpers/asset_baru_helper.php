@@ -8,6 +8,35 @@ defined('BASEPATH') or exit('No direct script access allowed');
  * aplikasi lama (tanggal_helper.php dan lain-lain).
  */
 
+if (!function_exists('ab_upk_kunci')) {
+    /**
+     * Kunci pembanding nama UPK.
+     *
+     * Menyeragamkan penulisan yang berbeda-beda:
+     *   "UPK A M D K", "A M D K", "AMDK", "UPK A.M.D.K" -> "UPKAMDK"
+     * Huruf besar, hanya A-Z dan 0-9, spasi dan tanda baca dibuang.
+     */
+    function ab_upk_kunci($upk)
+    {
+        $kunci = preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $upk)));
+
+        // "A M D K" dan "AMDK" dianggap sama dengan "UPK A M D K".
+        if ($kunci === 'AMDK') {
+            $kunci = 'UPKAMDK';
+        }
+
+        return $kunci;
+    }
+}
+
+if (!function_exists('ab_upk_amdk')) {
+    /** Apakah nama UPK merujuk unit AMDK, apa pun cara penulisannya. */
+    function ab_upk_amdk($upk)
+    {
+        return ab_upk_kunci($upk) === 'UPKAMDK';
+    }
+}
+
 if (!function_exists('ab_angka')) {
     /**
      * Format angka gaya Indonesia untuk tampilan.

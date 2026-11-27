@@ -119,9 +119,13 @@ class Asset extends Asset_baru_Controller
 
     public function asset_tambah_tahun()
     {
+        // Bila parameter bulan tidak dikirim sama sekali, tampilkan bulan
+        // berjalan. Parameter bulan= (kosong) tetap berarti "Semua Bulan".
+        $bulan_get = $this->input->get('bulan', true);
+
         $filter = array(
             'cari'     => $this->teks('cari'),
-            'bulan'    => $this->teks('bulan'),
+            'bulan'    => $bulan_get === null ? date('m') : trim((string) $bulan_get),
             'golongan' => $this->teks('golongan'),
             'kelompok' => $this->teks('kelompok'),
             'upk'      => $this->teks('upk'),
@@ -157,7 +161,7 @@ class Asset extends Asset_baru_Controller
             ->like('kode_asset', $filter['cari'])
             ->or_like('nama_asset', $filter['cari'])
             ->group_end()
-            ->order_by('kode_asset', 'ASC')
+            ->order_by('CAST(SUBSTRING(kode_asset, 5) AS UNSIGNED)', 'ASC', false)
             ->get()->result();
 
         // Ringkasan di kepala halaman mengikuti hasil filter yang tampil,
@@ -197,9 +201,13 @@ class Asset extends Asset_baru_Controller
      */
     public function asset_tambah_cetak()
     {
+        // Samakan default dengan halaman tampilan: bulan berjalan bila
+        // parameter bulan tidak dikirim, "Semua Bulan" bila bulan= kosong.
+        $bulan_get = $this->input->get('bulan', true);
+
         $filter = array(
             'cari'     => $this->teks('cari'),
-            'bulan'    => $this->teks('bulan'),
+            'bulan'    => $bulan_get === null ? date('m') : trim((string) $bulan_get),
             'golongan' => $this->teks('golongan'),
             'kelompok' => $this->teks('kelompok'),
             'upk'      => $this->teks('upk'),
@@ -235,7 +243,7 @@ class Asset extends Asset_baru_Controller
             ->like('kode_asset', $filter['cari'])
             ->or_like('nama_asset', $filter['cari'])
             ->group_end()
-            ->order_by('kode_asset', 'ASC')
+            ->order_by('CAST(SUBSTRING(kode_asset, 5) AS UNSIGNED)', 'ASC', false)
             ->get()->result();
 
         // Dompdf tidak sanggup memuat ribuan baris.
@@ -249,12 +257,25 @@ class Asset extends Asset_baru_Controller
             redirect('asset_baru/asset/asset_tambah_tahun?' . $this->kueri($filter));
         }
 
+        $nama_bulan = array(
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        );
+        $periode = 'TAHUN ' . (int) $filter['tahun'];
+        $bulan_cetak = (int) $filter['bulan'];
+        if ($bulan_cetak > 0 && isset($nama_bulan[$bulan_cetak])) {
+            $periode = 'BULAN ' . strtoupper($nama_bulan[$bulan_cetak]) . ' ' . (int) $filter['tahun'];
+        }
+
         $data = array(
             'tahun_lap' => $this->tahun_lap,
             'filter'    => $filter,
             'daftar'    => $daftar,
             'ringkasan' => $this->Model_asset_baru->ringkasan(),
             'subjudul'  => $this->subjudul($filter),
+            'judul_laporan'   => 'DAFTAR PENAMBAHAN ASET TETAP',
+            'periode_laporan' => $periode,
         );
 
         $this->load->library('pdf');
@@ -307,7 +328,7 @@ class Asset extends Asset_baru_Controller
             ->like('kode_asset', $filter['cari'])
             ->or_like('nama_asset', $filter['cari'])
             ->group_end()
-            ->order_by('kode_asset', 'ASC')
+            ->order_by('CAST(SUBSTRING(kode_asset, 5) AS UNSIGNED)', 'ASC', false)
             ->get()->result();
 
         // Ringkasan di kepala halaman mengikuti hasil filter yang tampil,
@@ -385,7 +406,7 @@ class Asset extends Asset_baru_Controller
             ->like('kode_asset', $filter['cari'])
             ->or_like('nama_asset', $filter['cari'])
             ->group_end()
-            ->order_by('kode_asset', 'ASC')
+            ->order_by('CAST(SUBSTRING(kode_asset, 5) AS UNSIGNED)', 'ASC', false)
             ->get()->result();
 
         // Dompdf tidak sanggup memuat ribuan baris.
@@ -439,22 +460,25 @@ class Asset extends Asset_baru_Controller
     {
         $bagian = array();
 
-        if ($filter['cari'] !== '') {
+        // Sebagian pemanggil (mis. daftar aset) tidak mengirim semua kunci
+        // saringan, jadi setiap kunci diperiksa dengan empty() agar tidak
+        // muncul notice/warning PHP yang bisa merusak berkas PDF.
+        if (!empty($filter['cari'])) {
             $bagian[] = 'Pencarian: "' . $filter['cari'] . '"';
         }
-        if ($filter['golongan'] !== '') {
+        if (!empty($filter['golongan'])) {
             $bagian[] = 'Golongan: ' . $filter['golongan'];
         }
-        if ($filter['kelompok'] !== '') {
+        if (!empty($filter['kelompok'])) {
             $bagian[] = 'Kelompok: ' . $filter['kelompok'];
         }
-        if ($filter['upk'] !== '') {
+        if (!empty($filter['upk'])) {
             $bagian[] = 'UPK: ' . $filter['upk'];
         }
-        if ($filter['metode'] !== '') {
+        if (!empty($filter['metode'])) {
             $bagian[] = 'Metode: ' . $filter['metode'];
         }
-        if ($filter['status'] !== '') {
+        if (!empty($filter['status'])) {
             $bagian[] = 'Status: ' . $filter['status'];
         }
 

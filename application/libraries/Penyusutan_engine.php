@@ -35,7 +35,7 @@ class Penyusutan_engine
                           umur, tarif, metode, harga_perolehan, tanggal_hapus, nilai_jual,
                           status, asal')
                 ->from('asset_baru_master')
-                ->order_by('kode_asset', 'ASC')
+                ->order_by('CAST(SUBSTRING(kode_asset, 5) AS UNSIGNED)', 'ASC', false)
                 ->get()->result();
         }
 

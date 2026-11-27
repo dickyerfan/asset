@@ -84,8 +84,14 @@
         </table>
     </div>
 
-    <h4 style="margin-top:6px">DAFTAR ASET TETAP</h4>
-    <p>PER 31 DESEMBER <?= (int) $tahun_lap ?></p>
+    <?php
+    $judul_laporan = isset($judul_laporan) ? $judul_laporan : 'DAFTAR ASET TETAP';
+    $periode_laporan = isset($periode_laporan)
+        ? $periode_laporan
+        : 'PER 31 DESEMBER ' . (int) $tahun_lap;
+    ?>
+    <h4 style="margin-top:6px"><?= html_escape($judul_laporan) ?></h4>
+    <p><?= html_escape($periode_laporan) ?></p>
     <?php if (!empty($subjudul)) : ?>
         <p><?= html_escape($subjudul) ?></p>
     <?php endif; ?>
