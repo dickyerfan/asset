@@ -514,7 +514,7 @@ class Model_monev_evaluasi extends CI_Model
                 $this->db->where('e.status', $status);
             }
         }
-        return $this->db->order_by('u.nama_bagian', 'ASC')->get()->result();
+        return $this->model_monev->urutkan_upk($this->db->get()->result());
     }
 
     /** Skor + peringkat seluruh UPK untuk satu periode. */

@@ -76,11 +76,58 @@ class Model_monev extends CI_Model
         }
     }
 
+    /**
+     * Urutan UPK tampil di modul monev mengikuti urutan wilayah, bukan abjad.
+     * UPK lain yang tidak ada di daftar ditaruh di belakang (urut abjad).
+     */
+    public function urutan_upk()
+    {
+        return [
+            'Bondowoso', 'Sukosari 1', 'Maesan', 'Tegalampel', 'Tapen',
+            'Prajekan', 'Tlogosari', 'Wringin', 'Curahdami', 'Tamanan',
+            'Tenggarang', 'Tamankrocok', 'Wonosari', 'Klabang', 'Sukosari 2',
+        ];
+    }
+
+    /** Urutkan daftar baris (object atau array) berdasarkan nama_bagian. */
+    public function urutkan_upk(array $rows)
+    {
+        $urutan = array_flip($this->urutan_upk());
+        $nama = function ($row) {
+            if (is_array($row)) {
+                return (string) $row['nama_bagian'];
+            }
+            if (is_object($row)) {
+                return (string) $row->nama_bagian;
+            }
+            return '';
+        };
+        $posisi = function ($row) use ($urutan, $nama) {
+            $kunci = strtolower(trim($nama($row)));
+            foreach ($urutan as $nama_urutan => $indeks) {
+                if (strtolower($nama_urutan) === $kunci) {
+                    return $indeks;
+                }
+            }
+            return PHP_INT_MAX;
+        };
+
+        usort($rows, function ($a, $b) use ($posisi, $nama) {
+            $beda = $posisi($a) - $posisi($b);
+            if ($beda !== 0) {
+                return $beda;
+            }
+            return strcasecmp($nama($a), $nama($b));
+        });
+
+        return $rows;
+    }
+
     public function upk_list()
     {
-        return $this->db->where('status_evkin', 1)
-            ->order_by('nama_bagian', 'ASC')
+        $rows = $this->db->where('status_evkin', 1)
             ->get('bagian_upk')->result();
+        return $this->urutkan_upk($rows);
     }
 
     public function upk($id)

@@ -65,7 +65,7 @@ class Master extends MY_Controller
         $filter = (string) $this->input->get('status');
 
         $raport = $this->model_monev_evaluasi->raport_upk($tahun, $bulan);
-        $baris = $raport['baris'];
+        $baris = $this->urutkan_baris_upk($raport['baris']);
         if ($filter !== '') {
             $baris = array_values(array_filter($baris, function ($row) use ($filter) {
                 return $row['status'] === $filter;
@@ -93,6 +93,43 @@ class Master extends MY_Controller
         ];
 
         $this->render('monev/view_raport', $data, 'Raport Pengisian UPK');
+    }
+
+    /**
+     * Urutan baris UPK di raport mengikuti urutan wilayah, bukan abjad.
+     * UPK lain yang tidak ada di daftar ditaruh di belakang.
+     */
+    protected function urutan_upk()
+    {
+        return [
+            'Bondowoso', 'Sukosari 1', 'Maesan', 'Tegalampel', 'Tapen',
+            'Prajekan', 'Tlogosari', 'Wringin', 'Curahdami', 'Tamanan',
+            'Tenggarang', 'Tamankrocok', 'Wonosari', 'Klabang', 'Sukosari 2',
+        ];
+    }
+
+    protected function urutkan_baris_upk(array $baris)
+    {
+        $urutan = array_flip($this->urutan_upk());
+        $posisi = function ($row) use ($urutan) {
+            $nama = strtolower(trim((string) $row['nama_bagian']));
+            foreach ($urutan as $nama_urutan => $indeks) {
+                if (strtolower($nama_urutan) === $nama) {
+                    return $indeks;
+                }
+            }
+            return PHP_INT_MAX;
+        };
+
+        usort($baris, function ($a, $b) use ($posisi) {
+            $beda = $posisi($a) - $posisi($b);
+            if ($beda !== 0) {
+                return $beda;
+            }
+            return strcasecmp((string) $a['nama_bagian'], (string) $b['nama_bagian']);
+        });
+
+        return $baris;
     }
 
     public function simpan_bobot()

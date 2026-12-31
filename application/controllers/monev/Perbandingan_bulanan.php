@@ -192,6 +192,43 @@ class Perbandingan_bulanan extends MY_Controller
         return $ada_nilai ? $total : null;
     }
 
+    /**
+     * Urutan UPK tampil di halaman perbandingan: mengikuti urutan wilayah,
+     * bukan abjad. UPK lain yang tidak ada di daftar ditaruh di belakang.
+     */
+    protected function urutan_upk()
+    {
+        return [
+            'Bondowoso', 'Sukosari 1', 'Maesan', 'Tegalampel', 'Tapen',
+            'Prajekan', 'Tlogosari', 'Wringin', 'Curahdami', 'Tamanan',
+            'Tenggarang', 'Tamankrocok', 'Wonosari', 'Klabang', 'Sukosari 2',
+        ];
+    }
+
+    protected function urutkan_upk(array $daftar_upk)
+    {
+        $urutan = array_flip($this->urutan_upk());
+        $posisi = function ($upk) use ($urutan) {
+            $nama = strtolower(trim((string) $upk->nama_bagian));
+            foreach ($urutan as $nama_urutan => $indeks) {
+                if (strtolower($nama_urutan) === $nama) {
+                    return $indeks;
+                }
+            }
+            return PHP_INT_MAX;
+        };
+
+        usort($daftar_upk, function ($a, $b) use ($posisi) {
+            $beda = $posisi($a) - $posisi($b);
+            if ($beda !== 0) {
+                return $beda;
+            }
+            return strcasecmp((string) $a->nama_bagian, (string) $b->nama_bagian);
+        });
+
+        return $daftar_upk;
+    }
+
     protected function susun_data_per_upk()
     {
         $kolom = [
@@ -203,7 +240,7 @@ class Perbandingan_bulanan extends MY_Controller
         $per_upk = [];
         $periode_ada = [];
 
-        foreach ($this->model_monev->upk_list() as $upk) {
+        foreach ($this->urutkan_upk($this->model_monev->upk_list()) as $upk) {
             $id_upk = (int) $upk->id_bagian;
             $bulanan = [];
 
