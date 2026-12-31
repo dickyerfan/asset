@@ -18,6 +18,24 @@ $badge = function ($level) use ($warnaLevel) {
     return '<span class="badge" style="background-color:' . $w . ';color:#fff">' . html_escape($level) . '</span>';
 };
 $a = $analisa;
+$statusIn = $a ? $a->status_inherent : null;
+$terkunciIn = in_array($statusIn, ['DIAJUKAN', 'DISETUJUI'], true);
+$bolehIsi = !empty($boleh_isi);
+$bolehPerlakuan = !empty($boleh_perlakuan);
+$bolehMonitoring = !empty($boleh_monitoring);
+$badgeVerif = function ($status) {
+    $peta = [
+        'DRAFT'     => ['secondary', 'Draft'],
+        'DIAJUKAN'  => ['warning', 'Menunggu Verifikasi'],
+        'DISETUJUI' => ['success', 'Sudah Diverifikasi'],
+        'DITOLAK'   => ['danger', 'Ditolak'],
+    ];
+    if ($status === null || $status === '') {
+        return '<span class="badge badge-secondary">Belum diajukan</span>';
+    }
+    $p = isset($peta[$status]) ? $peta[$status] : ['secondary', $status];
+    return '<span class="badge badge-' . $p[0] . ' p-2">' . html_escape($p[1]) . '</span>';
+};
 ?>
 <section class="content">
     <div class="container-fluid">
@@ -35,15 +53,74 @@ $a = $analisa;
                     <a href="<?= base_url('manrisk/register') ?>" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-arrow-left"></i> Kembali
                     </a>
-                    <?php if ($boleh_tulis) : ?>
+                    <?php if ($boleh_tulis && $bolehIsi && !$terkunciIn) : ?>
                         <a href="<?= base_url('manrisk/register/form/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
                             <i class="fas fa-edit"></i> Ubah
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($bolehIsi && empty($boleh_verifikasi) && !$terkunciIn && $a && $a->nilai_inherent !== null && in_array($statusIn, [null, 'DRAFT', 'DITOLAK'], true)) : ?>
+                        <form method="post" action="<?= base_url('manrisk/register/ajukanInherent/' . $risiko->id_register) ?>" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-success"
+                                    onclick="return confirm('Ajukan identifikasi + inherent risiko ini untuk verifikasi Administrator? Selama menunggu, data tidak dapat diubah.');">
+                                <i class="fas fa-paper-plane"></i> Ajukan Verifikasi
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                    <?php if ($bolehIsi && empty($boleh_verifikasi) && $statusIn === 'DIAJUKAN') : ?>
+                        <form method="post" action="<?= base_url('manrisk/register/tarikInherent/' . $risiko->id_register) ?>" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Tarik pengajuan identifikasi <?= html_escape($risiko->kode_risiko) ?> dan kembalikan ke DRAFT?');">
+                                <i class="fas fa-undo"></i> Tarik Pengajuan
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                    <?php if (!empty($boleh_verifikasi)) : ?>
+                        <a href="<?= base_url('manrisk/verifikasi/detail/' . $risiko->id_register) ?>" class="btn btn-sm btn-outline-warning">
+                            <i class="fas fa-clipboard-check"></i> Verifikasi
                         </a>
                     <?php endif; ?>
                 </div>
             </div>
 
             <div class="card-body">
+                <!-- ============ STATUS VERIFIKASI IDENTIFIKASI + INHERENT ============ -->
+                <div class="callout callout-<?= $statusIn === 'DISETUJUI' ? 'success' : ($statusIn === 'DITOLAK' ? 'danger' : ($statusIn === 'DIAJUKAN' ? 'warning' : 'secondary')) ?> py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Verifikasi identifikasi + inherent:</strong> <?= $badgeVerif($statusIn) ?>
+                            <?php if ($statusIn === 'DIAJUKAN') : ?>
+                                <small class="d-block mt-1">Menunggu keputusan Administrator. Data terkunci sementara.</small>
+                                <?php if ($a && !empty($a->diajukan_inherent_at)) : ?>
+                                    <small class="d-block text-muted">
+                                        Diajukan <?= html_escape($a->diajukan_inherent_at) ?>
+                                        oleh <?= html_escape($a->diajukan_inherent_by ?: '-') ?>.
+                                    </small>
+                                <?php endif; ?>
+                                <?php if ($a && !empty($a->catatan_pengajuan_inherent)) : ?>
+                                    <small class="d-block text-muted">
+                                        <strong>Catatan pengajuan:</strong> <?= nl2br(html_escape($a->catatan_pengajuan_inherent)) ?>
+                                    </small>
+                                <?php endif; ?>
+                            <?php elseif ($statusIn === 'DISETUJUI') : ?>
+                                <small class="d-block mt-1">
+                                    Disetujui <?= $a && $a->verifikasi_inherent_at ? html_escape($a->verifikasi_inherent_at) : '' ?>
+                                    oleh <?= $a ? html_escape($a->verifikasi_inherent_by ?: 'Administrator') : '' ?>.
+                                    Unit tidak dapat mengubah identifikasi/inherent sampai verifikasi dibuka kembali.
+                                </small>
+                            <?php elseif ($statusIn === 'DITOLAK') : ?>
+                                <small class="d-block mt-1 text-danger">
+                                    Catatan: <?= $a ? nl2br(html_escape($a->catatan_inherent ?: '-')) : '-' ?>
+                                    &mdash; perbaiki lalu ajukan ulang.
+                                </small>
+                            <?php elseif ($bolehIsi) : ?>
+                                <small class="d-block mt-1">Isi identifikasi dan inherent, lalu ajukan verifikasi. Residual diisi pada menu Analisa.</small>
+                            <?php endif; ?>
+                        </div>
+                        <?php if (!$bolehIsi) : ?>
+                            <span class="badge badge-light"><i class="fas fa-lock"></i> hanya baca</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
                 <!-- ============ IDENTIFIKASI ============ -->
                 <div class="row mb-3">
                     <div class="col-md-8">
@@ -59,6 +136,12 @@ $a = $analisa;
                                 <?php endif; ?>
                             </div>
                             <div class="col-sm-6">
+                                <?php if (!empty($risiko->kegiatan)) : ?>
+                                    <p class="mb-1"><strong>Kegiatan / Proses yang Terdampak</strong><br><?= html_escape($risiko->kegiatan) ?></p>
+                                <?php endif; ?>
+                                <?php if (!empty($risiko->tujuan_kegiatan)) : ?>
+                                    <p class="mb-1"><strong>Tujuan Kegiatan</strong><br><?= html_escape($risiko->tujuan_kegiatan) ?></p>
+                                <?php endif; ?>
                                 <p class="mb-1"><strong>Sasaran / KPI RKAP</strong><br><?= html_escape($risiko->sasaran_kpi) ?></p>
                                 <?php if ($risiko->indikator_emerging) : ?>
                                     <p class="mb-1"><strong>Indikator Emerging</strong><br><?= html_escape($risiko->indikator_emerging) ?></p>
@@ -208,9 +291,10 @@ $a = $analisa;
                     <div class="tab-pane fade show active" id="panel-analisa" role="tabpanel">
                         <?php if (!$a) : ?>
                             <div class="alert alert-warning">
-                                Risiko ini belum dianalisis. Tetapkan Likelihood &amp; Dampak untuk skor
-                                <strong>inherent</strong> dan <strong>residual</strong>.
-                                <?php if ($boleh_tulis) : ?>
+                                Risiko ini belum memiliki skor. Tetapkan Likelihood &amp; Dampak
+                                <strong>inherent</strong>, lalu lengkapi <strong>residual</strong>
+                                setelah kontrol dinilai.
+                                <?php if ($boleh_tulis && $bolehIsi) : ?>
                                     <a href="<?= base_url('manrisk/analisa/index/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary ml-2">
                                         <i class="fas fa-calculator"></i> Analisa Sekarang
                                     </a>
@@ -226,20 +310,38 @@ $a = $analisa;
                                             = <strong><?= (int) $a->nilai_inherent ?></strong>
                                         </h2>
                                         <?= $badge($a->level_inherent) ?>
+                                        <div class="mt-2"><?= $badgeVerif($statusIn) ?></div>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <div class="border rounded p-3 mb-3">
-                                        <h6 class="text-muted">Setelah Kontrol (Residual)</h6>
-                                        <h2 class="mb-1">
-                                            <?= (int) $a->residual_l ?> &times; <?= (int) $a->residual_d ?>
-                                            = <strong><?= (int) $a->nilai_residual ?></strong>
-                                        </h2>
-                                        <?= $badge($a->level_residual) ?>
-                                    </div>
+                                    <?php if ($a->nilai_residual !== null) : ?>
+                                        <div class="border rounded p-3 mb-3">
+                                            <h6 class="text-muted">Setelah Kontrol (Residual)</h6>
+                                            <h2 class="mb-1">
+                                                <?= (int) $a->residual_l ?> &times; <?= (int) $a->residual_d ?>
+                                                = <strong><?= (int) $a->nilai_residual ?></strong>
+                                            </h2>
+                                            <?= $badge($a->level_residual) ?>
+                                            <div class="mt-2"><?= $badgeVerif($a->status_residual) ?></div>
+                                        </div>
+                                    <?php else : ?>
+                                        <div class="border rounded p-3 mb-3 bg-light">
+                                            <h6 class="text-muted">Setelah Kontrol (Residual)</h6>
+                                            <p class="mb-2 text-muted">
+                                                Belum dinilai. Skor residual ditetapkan setelah kontrol
+                                                dievaluasi pada menu Analisa.
+                                            </p>
+                                            <?php if ($boleh_tulis && $bolehIsi) : ?>
+                                                <a href="<?= base_url('manrisk/analisa/index/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-calculator"></i> Lanjutkan Analisa
+                                                </a>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
 
+                            <?php if ($a->nilai_residual !== null) : ?>
                             <table class="table table-sm table-bordered">
                                 <tbody>
                                     <tr>
@@ -249,8 +351,15 @@ $a = $analisa;
                                             <span class="badge <?= $a->kontrol_ada === 'Ada' ? 'badge-success' : 'badge-secondary' ?>">
                                                 Kontrol: <?= html_escape($a->kontrol_ada) ?>
                                             </span>
-                                            <span class="badge <?= $a->memadai === 'Memadai' ? 'badge-success' : 'badge-warning' ?>">
-                                                <?= html_escape($a->memadai) ?>
+                                            <?php
+                                            $ef = isset($a->kontrol_efektivitas) ? $a->kontrol_efektivitas : '';
+                                            $efLabel = $ef === 'TE' ? 'Tidak Efektif (TE)'
+                                                : ($ef === 'KE' ? 'Kurang Efektif (KE)'
+                                                : ($ef === 'E' ? 'Efektif (E)' : $a->memadai));
+                                            $efBadge = $ef === 'E' ? 'badge-success' : ($ef === 'KE' ? 'badge-warning' : ($ef === 'TE' ? 'badge-danger' : 'badge-secondary'));
+                                            ?>
+                                            <span class="badge <?= $efBadge ?>" title="Efektivitas pengendalian">
+                                                <?= html_escape($efLabel) ?>
                                             </span>
                                         </td>
                                     </tr>
@@ -273,11 +382,16 @@ $a = $analisa;
                                 </tbody>
                             </table>
 
-                            <?php if ($boleh_tulis) : ?>
+                            <?php if ($boleh_tulis && $bolehIsi && !in_array($a->status_residual, ['DIAJUKAN', 'DISETUJUI'], true)) : ?>
                                 <a href="<?= base_url('manrisk/analisa/index/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
                                     <i class="fas fa-edit"></i> Ubah Analisa
                                 </a>
+                            <?php else : ?>
+                                <a href="<?= base_url('manrisk/analisa/index/' . $risiko->id_register) ?>" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-eye"></i> Lihat Analisa
+                                </a>
                             <?php endif; ?>
+                            <?php endif; /* residual tidak null */ ?>
                         <?php endif; ?>
                     </div>
 
@@ -293,7 +407,7 @@ $a = $analisa;
                                             TW<?= (int) $e->triwulan ?> &middot; <?= html_escape($e->tanggal_evaluasi) ?>
                                             &mdash; <?= html_escape($e->oleh) ?>
                                         </h6>
-                                        <span class="badge badge-dark">skor <?= (int) $e->nilai_evaluasi ?></span>
+                                        <span class="badge badge-dark">residual <?= (int) $e->nilai_evaluasi ?></span>
                                     </div>
                                     <p class="mb-1">
                                         Keputusan:
@@ -318,27 +432,56 @@ $a = $analisa;
                     <div class="tab-pane fade" id="panel-perlakuan" role="tabpanel">
                         <?php if (!$perlakuan) : ?>
                             <div class="alert alert-warning">Belum ada rencana perlakuan risiko.</div>
+                            <?php if ($bolehIsi && $bolehPerlakuan) : ?>
+                                <a href="<?= base_url('manrisk/perlakuan/form/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-plus"></i> Buat Rencana Perlakuan
+                                </a>
+                            <?php endif; ?>
                         <?php else :
-                            $labelStrategi = isset($perlakuan) ? [
+                            $labelStrategi = [
                                 'AVOID' => 'Hindari', 'REDUCE' => 'Kurangi',
                                 'SHARE' => 'Transfer', 'ACCEPT' => 'Terima',
-                            ] : [];
+                            ];
+                            $statusVerif = $perlakuan->status_verifikasi ?: 'DRAFT';
+                            $bisaEditPerlakuan = $bolehIsi && $bolehPerlakuan
+                                && in_array($statusVerif, ['DRAFT', 'DITOLAK'], true);
                         ?>
                             <div class="border rounded p-3 mb-3">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <h6>
+                                <div class="d-flex justify-content-between align-items-start flex-wrap mb-2">
+                                    <h6 class="mb-1">
                                         Strategi:
                                         <span class="badge badge-primary">
-                                            <?= html_escape(isset($labelStrategi[$perlakuan->strategi]) ? $labelStrategi[$perlakuan->strategi] : $perlakuan->strategi) ?>
+                                            <?= html_escape(isset($labelStrategi[$perlakuan->strategi]) ? $labelStrategi[$perlakuan->strategi] : ($perlakuan->strategi ?: '—')) ?>
                                         </span>
                                         &middot;
                                         <span class="badge badge-<?= $perlakuan->status_laksana === 'SELESAI' ? 'success' : ($perlakuan->status_laksana === 'DALAM_PROSES' ? 'warning' : 'secondary') ?>">
                                             <?= html_escape($perlakuan->status_laksana) ?>
                                         </span>
                                     </h6>
+                                    <div>
+                                        <small class="text-muted mr-1">Verifikasi:</small>
+                                        <?= $badgeVerif($statusVerif) ?>
+                                    </div>
                                 </div>
+                                <?php if ($statusVerif === 'DITOLAK' && !empty($perlakuan->catatan_verifikasi)) : ?>
+                                    <div class="border border-danger rounded bg-white p-2 mb-2 small">
+                                        <strong class="text-danger"><i class="fas fa-times-circle"></i> Catatan penolakan:</strong>
+                                        <?= nl2br(html_escape($perlakuan->catatan_verifikasi)) ?>
+                                    </div>
+                                <?php endif; ?>
                                 <p class="mb-1"><strong>Uraian Tindakan</strong><br><?= html_escape($perlakuan->uraian_tindakan ?: '-') ?></p>
                                 <p class="mb-1"><strong>Indikator Sukses</strong><br><?= html_escape($perlakuan->indikator_sukses ?: '-') ?></p>
+                                <?php if (!empty($perlakuan->output_hasil)) : ?>
+                                    <p class="mb-1"><strong>Output / Hasil</strong><br><?= html_escape($perlakuan->output_hasil) ?></p>
+                                <?php endif; ?>
+                                <?php if ((int) $perlakuan->target_nilai > 0) : ?>
+                                    <p class="mb-1">
+                                        <strong>Target Residual</strong><br>
+                                        <?= (int) $perlakuan->target_l ?> &times; <?= (int) $perlakuan->target_d ?>
+                                        = <strong><?= (int) $perlakuan->target_nilai ?></strong>
+                                        <?= $badge($perlakuan->target_level) ?>
+                                    </p>
+                                <?php endif; ?>
                                 <div class="row">
                                     <div class="col-sm-4"><strong>Anggaran</strong><br>
                                         <?= $perlakuan->anggaran_biaya !== null ? 'Rp ' . number_format((float) $perlakuan->anggaran_biaya, 0, ',', '.') : '-' ?>
@@ -361,9 +504,13 @@ $a = $analisa;
                                 </div>
                                 <p class="mb-0 mt-2"><small class="text-muted"><strong>Alasan strategi:</strong> <?= html_escape($perlakuan->alasan_strategi ?: '-') ?></small></p>
                             </div>
-                            <?php if ($boleh_tulis) : ?>
-                                <a href="<?= base_url('manrisk/perlakuan/index/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
+                            <?php if ($bisaEditPerlakuan) : ?>
+                                <a href="<?= base_url('manrisk/perlakuan/form/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
                                     <i class="fas fa-edit"></i> Ubah Perlakuan
+                                </a>
+                            <?php else : ?>
+                                <a href="<?= base_url('manrisk/perlakuan/form/' . $risiko->id_register) ?>" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-eye"></i> Lihat Perlakuan
                                 </a>
                             <?php endif; ?>
                         <?php endif; ?>
@@ -373,6 +520,11 @@ $a = $analisa;
                     <div class="tab-pane fade" id="panel-monitoring" role="tabpanel">
                         <?php if (!$monitoring) : ?>
                             <div class="alert alert-warning">Belum ada catatan monitoring.</div>
+                            <?php if ($bolehIsi && $bolehMonitoring) : ?>
+                                <a href="<?= base_url('manrisk/monitoring/form/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-plus"></i> Tambah Monitoring
+                                </a>
+                            <?php endif; ?>
                         <?php else : ?>
                             <div class="table-responsive">
                                 <table class="table table-sm table-bordered">
@@ -413,8 +565,8 @@ $a = $analisa;
                                     </tbody>
                                 </table>
                             </div>
-                            <?php if ($boleh_tulis) : ?>
-                                <a href="<?= base_url('manrisk/monitoring/index/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
+                            <?php if ($bolehIsi && $bolehMonitoring) : ?>
+                                <a href="<?= base_url('manrisk/monitoring/form/' . $risiko->id_register) ?>" class="btn btn-sm btn-primary">
                                     <i class="fas fa-plus"></i> Tambah Monitoring
                                 </a>
                             <?php endif; ?>

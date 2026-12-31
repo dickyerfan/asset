@@ -30,13 +30,75 @@
         <nav class="mt-2">
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
 
-                <li class="nav-item">
-                    <a href="<?= base_url('spi/hasil_evaluasi') ?>" class="nav-link">
-                        <i class="nav-icon fas fa-tachometer-alt"></i>
+                <!-- <li class="nav-item has-treeview">
+                    <a href="#" class="nav-link">
+                        <i class="nav-icon fas fa-chart-line"></i>
                         <p>
                             Evaluasi Kinerja
+                            <i class="right fas fa-angle-left"></i>
                         </p>
                     </a>
+                    <ul class="nav nav-treeview">
+                        <li class="nav-item">
+                            <a href="<?= base_url('evaluasi/dashboard') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Kinerja UPK</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('evaluasi/target_rkap') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Target RKAP</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('evaluasi/realisasi') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Realisasi Bulanan</p>
+                            </a>
+                        </li>
+                    </ul>
+                </li> -->
+                <li class="nav-item has-treeview">
+                    <a href="#" class="nav-link">
+                        <i class="nav-icon fas fa-chart-bar"></i>
+                        <p>
+                            Evaluasi Kinerja
+                            <i class="right fas fa-angle-left"></i>
+                        </p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/dashboard') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Dashboard Kinerja</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/perkembangan') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Perkembangan UPK</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/target') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Target RKAP</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/evaluasi') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Input Evaluasi</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/laporan/bulanan') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Laporan Bulanan</p>
+                            </a>
+                        </li>
+                    </ul>
                 </li>
                 <li class="nav-item has-treeview">
                     <a href="#" class="nav-link">

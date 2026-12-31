@@ -17,6 +17,7 @@ class Monitoring extends MY_Controller
         $this->load->model('Model_mri_analisa');
         $this->load->model('Model_mri_perlakuan');
         $this->load->model('Model_mri_pengaturan');
+        $this->load->model('Model_mri_risk_owner');
         $this->load->model('Model_mri_master');
         $this->load->library('form_validation');
     }
@@ -32,7 +33,7 @@ class Monitoring extends MY_Controller
         }
 
         $tahun = $this->tahunAktif();
-        $f = ['tahun' => $tahun];
+        $f = ['tahun' => $tahun, 'diproses' => 1];
         if (!$this->aksesSemuaUnit()) {
             $f['id_upk'] = $this->unitPaksa();
         } elseif ($this->angka('id_upk')) {
@@ -40,15 +41,7 @@ class Monitoring extends MY_Controller
         }
 
         $risiko = $this->Model_mri_register->getListDenganSkor($f);
-        $baris  = [];
-        foreach ($risiko as $r) {
-            $terakhir = $this->Model_mri_perlakuan->getMonitorTerakhir($r->id_register);
-            $baris[] = (object) [
-                'risiko'    => $r,
-                'terakhir'  => $terakhir,
-                'riwayat'   => $this->Model_mri_perlakuan->getMonitorByRegister($r->id_register),
-            ];
-        }
+        $baris  = $this->lengkapiBaris($risiko);
 
         $this->render('manrisk/view_monitoring', [
             'title'       => 'MONITORING RISIKO',
@@ -59,6 +52,157 @@ class Monitoring extends MY_Controller
             'unit_list'   => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
             'akses_semua' => $this->aksesSemuaUnit(),
             'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('monitoring_risiko', $tahun),
+            'boleh_isi'   => $this->bolehIsiRisiko(),
+            'tingkat'     => $this->Model_mri_master->getTingkat(),
+        ]);
+    }
+
+    /**
+     * Perkaya daftar risiko untuk tampilan Monitoring (Opsi A, mengikuti
+     * Formulir Monitoring BPKP Lampiran 5.a semampunya dengan data yang ada):
+     * catatan monitoring terakhir + riwayat, rencana perlakuan, nama PIC
+     * (Penanggung Jawab dari Perlakuan), skor monitoring (nilai_baru
+     * catatan terakhir, fallback residual Analisa) untuk Tren/Level, dan
+     * PR (urutan skor tertinggi = prioritas tertinggi, risiko tanpa skor
+     * di akhir). Tidak ada field/struktur baru: Output Realisasi tetap
+     * narasi catatan monitoring terakhir (Opsi B belum dikerjakan).
+     */
+    private function lengkapiBaris($risiko)
+    {
+        $picMap = [];
+        foreach ($this->Model_mri_risk_owner->getPic(false) as $pc) {
+            $picMap[(int) $pc->id_pic] = trim((string) $pc->nama_pic);
+        }
+
+        $baris = [];
+        foreach ($risiko as $r) {
+            $terakhir  = $this->Model_mri_perlakuan->getMonitorTerakhir($r->id_register);
+            $perlakuan = $this->Model_mri_perlakuan->getByRegister($r->id_register);
+
+            $skorMon = null;
+            if ($terakhir && $terakhir->nilai_baru !== null && $terakhir->nilai_baru !== '') {
+                $skorMon = (int) $terakhir->nilai_baru;
+            } elseif ($r->nilai_residual !== null && $r->nilai_residual !== '') {
+                $skorMon = (int) $r->nilai_residual;
+            }
+
+            $namaPic = '';
+            if ($perlakuan && !empty($perlakuan->id_pic)) {
+                $namaPic = isset($picMap[(int) $perlakuan->id_pic])
+                    ? $picMap[(int) $perlakuan->id_pic]
+                    : (string) $perlakuan->id_pic;
+            }
+
+            $baris[] = (object) [
+                'risiko'         => $r,
+                'terakhir'       => $terakhir,
+                'riwayat'        => $this->Model_mri_perlakuan->getMonitorByRegister($r->id_register),
+                'perlakuan'      => $perlakuan,
+                'nama_pic'       => $namaPic,
+                'skor_monitoring' => $skorMon,
+                'pr'             => null,
+            ];
+        }
+
+        // PR: urutan skor monitoring/residual tertinggi = prioritas tertinggi;
+        // risiko tanpa skor ditaruh di akhir (tetap diberi nomor urut lanjutan).
+        $urut = $baris;
+        usort($urut, function ($a, $b) {
+            $sa = $a->skor_monitoring === null ? -1 : (int) $a->skor_monitoring;
+            $sb = $b->skor_monitoring === null ? -1 : (int) $b->skor_monitoring;
+            if ($sa === $sb) {
+                return strcmp((string) $a->risiko->kode_risiko, (string) $b->risiko->kode_risiko);
+            }
+            return $sb - $sa;
+        });
+        $prMap = [];
+        foreach ($urut as $i => $b) {
+            $prMap[(int) $b->risiko->id_register] = $i + 1;
+        }
+        foreach ($baris as $b) {
+            $b->pr = isset($prMap[(int) $b->risiko->id_register]) ? $prMap[(int) $b->risiko->id_register] : null;
+        }
+        return $baris;
+    }
+
+    /**
+     * Cetak Monitoring Risiko ke PDF (Dompdf, A4 landscape) mengikuti
+     * Formulir Monitoring dan Evaluasi BPKP: Triwulan (Lampiran 5.a) dan
+     * Tahunan (Lampiran 5.b). Kolomnya identik 11 kolom di kedua formulir
+     * (termasuk ID + Deskripsi sesuai keputusan pengguna), bedanya hanya
+     * judul dan label periode; data tetap catatan terakhir per risiko.
+     * Prioritas Risiko, ID/Deskripsi (peristiwa_risiko), Penanganan,
+     * Status, Aksi/Pengendalian, Output Target (dari rencana Perlakuan),
+     * Output Realisasi (narasi catatan monitoring terakhir — belum ada
+     * field realisasi khusus/Opsi B), Waktu Implementasi, Penanggung Jawab
+     * (PIC Perlakuan), serta Tren + Level Risiko.
+     * Filter mengikuti daftar: tahun + unit. Parameter jenis=tahunan untuk
+     * Lampiran 5.b; tanpa parameter = Triwulan (perilaku lama persis).
+     */
+    public function cetak_pdf()
+    {
+        $jenis = strtolower(trim((string) $this->input->get('jenis', true)));
+        $tahunan = ($jenis === 'tahunan' || $jenis === 'tahun');
+        $tahun = $this->tahunAktif();
+        $f = ['tahun' => $tahun, 'diproses' => 1];
+        if (!$this->aksesSemuaUnit()) {
+            $f['id_upk'] = $this->unitPaksa();
+        } elseif ($this->angka('id_upk')) {
+            $f['id_upk'] = $this->angka('id_upk');
+        }
+
+        $risiko = $this->Model_mri_register->getListDenganSkor($f);
+        $daftar = $this->lengkapiBaris($risiko);
+
+        if (!$this->aksesSemuaUnit()) {
+            $paks = $this->unitPaksa();
+            $daftar = array_values(array_filter($daftar, function ($row) use ($paks) {
+                return $paks !== null && (int) $row->risiko->id_upk === (int) $paks;
+            }));
+        }
+
+        $namaUnit = 'Semua Unit';
+        if (!empty($f['id_upk']) && (int) $f['id_upk'] > 0) {
+            $unitBaris = $this->db->select('nama_bagian')
+                ->get_where('bagian_upk', ['id_bagian' => (int) $f['id_upk']])->row();
+            $namaUnit = ($unitBaris && trim((string) $unitBaris->nama_bagian) !== '')
+                ? $unitBaris->nama_bagian
+                : 'Semua Unit';
+        }
+
+        $ttdKetua = $this->Model_mri_risk_owner->getTtdByKode('KETUA_SATGAS_MR');
+        $ttdDirektur = $this->Model_mri_risk_owner->getTtdByKode('DIREKTUR');
+        $ttdPemilik = null;
+        if ($namaUnit !== 'Semua Unit' && !empty($f['id_upk'])) {
+            $ttdPemilik = $this->Model_mri_risk_owner->getTtdByKode('PJR_B' . (int) $f['id_upk']);
+            if (!$ttdPemilik) {
+                foreach ($this->Model_mri_risk_owner->getPetugasTtd(true) as $t) {
+                    if ((int) $t->id_bagian === (int) $f['id_upk']) {
+                        $ttdPemilik = $t;
+                        break;
+                    }
+                }
+            }
+        }
+
+        $nama = 'Monitoring_Risiko_' . ($tahunan ? 'Tahunan_' : '') . (int) $tahun;
+        if ($namaUnit !== 'Semua Unit') {
+            $nama .= '_' . trim(preg_replace('/[^A-Za-z0-9]+/', '_', $namaUnit), '_');
+        }
+
+        $this->load->library('Pdf');
+        $this->pdf->setPaper('A4', 'landscape');
+        $this->pdf->filename = $nama . '.pdf';
+        $this->pdf->generate('manrisk/cetak_monitoring_pdf', [
+            'title'        => 'MONITORING RISIKO',
+            'tahun'        => (int) $tahun,
+            'daftar'       => $daftar,
+            'tingkat'      => $this->Model_mri_master->getTingkat(),
+            'nama_unit'    => $namaUnit,
+            'ttd_pemilik'  => $ttdPemilik,
+            'ttd_ketua'    => $ttdKetua,
+            'ttd_direktur' => $ttdDirektur,
+            'jenis'        => $tahunan ? 'tahunan' : 'triwulan',
         ]);
     }
 
@@ -76,9 +220,22 @@ class Monitoring extends MY_Controller
         if (!$this->tolakBilaBukanUnit($r->id_upk, $this->tujuan)) {
             return;
         }
-        if (!$this->Model_mri_pengaturan->bolehUbah('monitoring_risiko', (int) $r->tahun)) {
+
+        $bolehIsi = $this->bolehIsiRisiko();
+        $terbuka  = $this->Model_mri_pengaturan->bolehUbah('monitoring_risiko', (int) $r->tahun);
+        $bolehTulis = $bolehIsi && $terbuka;
+
+        // Role read-only dan periode terkunci tidak diarahkan keluar: form
+        // tetap ditampilkan dalam mode baca agar data historis bisa diperiksa.
+        if ($this->diposting() && !$bolehIsi) {
+            $this->pesan('<strong>Tidak dapat menyimpan.</strong> Monitoring hanya dapat diisi UPK/PIC unit '
+                . 'atau Administrator. Role Anda hanya dapat melihat.', 'danger');
+            redirect('manrisk/register/detail/' . $r->id_register);
+            return;
+        }
+        if ($this->diposting() && !$terbuka) {
             $this->pesan('Monitoring risiko sedang dikunci. Buka kunci pada Pengaturan terlebih dahulu.', 'warning');
-            redirect($this->tujuan);
+            redirect('manrisk/register/detail/' . $r->id_register);
             return;
         }
 
@@ -89,6 +246,7 @@ class Monitoring extends MY_Controller
             // Skor Baru diisi lewat L dan D (1-5) agar selalu hasil L x D.
             ['baru_l', 'L Skor Baru', 'required|integer|greater_than_equal_to[1]|less_than_equal_to[5]'],
             ['baru_d', 'D Skor Baru', 'required|integer|greater_than_equal_to[1]|less_than_equal_to[5]'],
+            ['status_laksana', 'Status Pelaksanaan Perlakuan', 'in_list[BELUM,DALAM_PROSES,SELESAI]'],
         ];
         foreach ($aturan as $a) {
             $this->form_validation->set_rules($a[0], $a[1], $a[2]);
@@ -135,7 +293,7 @@ class Monitoring extends MY_Controller
             ? ($this->teks('sinkron_analisa') === 'YA')
             : ($bolehSinkron && (int) $skor['baru'] !== (int) $skor['residual']);
 
-        if ($this->diposting() && $this->form_validation->run() === true) {
+        if ($this->diposting() && $bolehTulis && $this->form_validation->run() === true) {
             $d = [
                 'id_register'         => $r->id_register,
                 'tahun'               => (int) $this->input->post('tahun', true) ?: $this->tahunAktif(),
@@ -168,7 +326,8 @@ class Monitoring extends MY_Controller
                     $t = $this->Model_mri_master->levelDariSkor($skor['baru']);
                     $levelSesudah = $t ? $t->nama_tingkat : null;
                     $pesan .= ' Residual di <strong>Analisa</strong> diperbarui menjadi '
-                        . (int) $skor['l'] . ' &times; ' . (int) $skor['d'] . ' = <strong>' . (int) $skor['baru'] . '</strong>.';
+                        . (int) $skor['l'] . ' &times; ' . (int) $skor['d'] . ' = <strong>' . (int) $skor['baru'] . '</strong>.'
+                        . ' Status verifikasi residual kembali <strong>DRAFT</strong> &mdash; ajukan verifikasi ulang sebelum evaluasi.';
                     if ($levelSesudah && $levelSesudah !== $levelSebelum) {
                         $pesan .= ' Level berubah dari <strong>' . html_escape($levelSebelum ?: '-') . '</strong> ke <strong>'
                             . html_escape($levelSesudah) . '</strong> &mdash; tinjau <strong>Evaluasi</strong>.';
@@ -176,6 +335,26 @@ class Monitoring extends MY_Controller
                 } else {
                     $pesan .= ' Sinkronisasi ke Analisa dilewati karena data Analisa belum ada.';
                 }
+            }
+
+            // Sinkronkan status pelaksanaan ke rencana perlakuan (bila ada).
+            // Monitoring rutin tidak mengubah status verifikasi rencana.
+            $perlakuanRow = $this->Model_mri_perlakuan->getByRegister($r->id_register);
+            $statusLaksana = strtoupper($this->teks('status_laksana'));
+            if ($simpan && $perlakuanRow && in_array($statusLaksana, ['BELUM', 'DALAM_PROSES', 'SELESAI'], true)) {
+                $this->Model_mri_perlakuan->perbaruiStatusLaksana(
+                    $r->id_register,
+                    $statusLaksana,
+                    $this->session->userdata('nama_pengguna') ?: 'sistem'
+                );
+                $pesan .= ' Status pelaksanaan perlakuan diperbarui menjadi <strong>'
+                    . html_escape($statusLaksana) . '</strong>.';
+            }
+
+            if ($simpan && $d['perlu_reassess']) {
+                $pesan .= ' <strong>Perlu tinjauan ulang:</strong> tindak lanjuti dengan memperbarui '
+                    . '<strong>Analisa</strong> lalu <strong>Evaluasi</strong>. Status verifikasi perlakuan '
+                    . 'tidak dibatalkan oleh monitoring; perubahan rencana tetap diajukan ulang.';
             }
 
             // Flashdata khusus tanpa kelas .alert agar tidak dihapus templates/footer.php.
@@ -200,6 +379,11 @@ class Monitoring extends MY_Controller
             'boleh_sinkron'  => $bolehSinkron,
             'sinkron_default' => $sinkronDefault,
             'analisa_terbuka' => $analisaTerbuka,
+            'perlakuan' => $this->Model_mri_perlakuan->getByRegister($r->id_register),
+            'status_laksana_list' => $this->Model_mri_perlakuan::STATUS_LAKSANA,
+            'boleh_tulis' => $bolehTulis,
+            'boleh_isi'   => $bolehIsi,
+            'terbuka'     => $terbuka,
         ]);
     }
 
@@ -332,6 +516,11 @@ class Monitoring extends MY_Controller
         }
         $r = $this->Model_mri_register->getById($m->id_register);
         if (!$r || !$this->tolakBilaBukanUnit($r->id_upk, $this->tujuan)) {
+            return;
+        }
+        if (!$this->bolehIsiRisiko()) {
+            $this->pesan('<strong>Maaf,</strong> hanya UPK/PIC unit atau Administrator yang boleh menghapus catatan monitoring.', 'danger');
+            redirect('manrisk/register/detail/' . $m->id_register);
             return;
         }
         if (!$this->Model_mri_pengaturan->bolehUbah('monitoring_risiko', (int) $r->tahun)) {

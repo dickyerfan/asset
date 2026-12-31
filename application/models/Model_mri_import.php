@@ -376,6 +376,7 @@ class Model_mri_import extends CI_Model
                 'id_kategori'       => (int) $r['id_kategori'],
                 'tipe_risiko'       => 'Ancaman',
                 'kegiatan'          => $r['sasaran_kpi'],
+                'tujuan_kegiatan'   => $r['sasaran_kpi'],
                 'sasaran_kpi'       => $r['sasaran_kpi'],
                 'sumber_risiko'     => $r['sumber_risiko'],
                 'risiko'            => $r['risiko'],
@@ -410,7 +411,7 @@ class Model_mri_import extends CI_Model
                 'kontrol_ada'    => $r['kontrol_uraian'] !== '' ? 1 : 0,
                 'memadai'        => 0,
                 'ringkasan'      => $r['keterangan'],
-            ]);
+            ], 'DISETUJUI');
 
             if ($r['treatment'] !== '') {
                 $this->Model_mri_perlakuan->simpan($id, [

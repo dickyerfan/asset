@@ -44,6 +44,8 @@ class Dashboard extends MY_Controller
         if ($q !== '') {
             $f['q'] = $q;
         }
+        // Hanya risiko yang ditandai diproses yang dihitung di dashboard.
+        $f['diproses'] = 1;
 
         $data = [
             'title'       => 'DASHBOARD MANAJEMEN RISIKO',

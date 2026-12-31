@@ -6,10 +6,12 @@
     <style>
         @page { margin: 18mm 16mm 18mm 16mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; color: #111; line-height: 1.45; }
-        .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 14px; }
-        .header h2 { margin: 0; font-size: 15px; letter-spacing: .5px; }
-        .header h3 { margin: 2px 0 0; font-size: 12px; font-weight: normal; }
-        .header p { margin: 3px 0 0; font-size: 9px; }
+        .header { border-bottom: 3px double #000; padding-bottom: 6px; margin-bottom: 10px; }
+        .header table { width: 100%; border-collapse: collapse; }
+        .header td { vertical-align: middle; padding: 0; border: 0; }
+        .header td.logo { width: 70px; text-align: left; }
+        .header .org { font-size: 15px; font-weight: bold; letter-spacing: .5px; line-height: 1.15; }
+        .header .org-2 { font-size: 14px; font-weight: bold; letter-spacing: .5px; line-height: 1.15; }
         .judul { text-align: center; margin: 12px 0 14px; }
         .judul h4 { margin: 0; font-size: 13px; text-decoration: underline; }
         .judul p { margin: 3px 0 0; font-size: 10px; }
@@ -26,6 +28,7 @@
         .ttd { width: 100%; margin-top: 28px; page-break-inside: avoid; }
         .ttd td { width: 50%; text-align: center; font-size: 10px; vertical-align: bottom; }
         .ttd .ruang { height: 55px; }
+        .ttd .nama { font-weight: bold; text-decoration: underline; }
         .small { font-size: 8.5px; color: #444; }
         .page-break { page-break-before: always; }
     </style>
@@ -33,15 +36,26 @@
 <body>
 
 <div class="header">
-    <img src="<?= logo_pdf_data_uri() ?>" alt="Logo" style="height:52px; display:block; margin:0 auto 6px;">
-    <h2>PERUMDAM IJEN TIRTA</h2>
-    <h3>SISTEM MANAJEMEN RISIKO</h3>
-    <p>Laporan sesuai SNI ISO 31000:2018 &middot; Dokumentasi MR A10.1</p>
+    <table>
+        <tr>
+            <td class="logo">
+                <img src="<?= logo_pdf_data_uri() ?>" alt="Logo" style="height:52px;">
+            </td>
+            <td>
+                <div class="org">PERUMDAM IJEN TIRTA</div>
+                <div class="org-2">Bondowoso</div>
+            </td>
+        </tr>
+    </table>
 </div>
 
 <div class="judul">
     <h4><?= html_escape($title) ?></h4>
-    <p>Periode <?= html_escape($triwulan) ?> Tahun <?= (int) $laporan->tahun ?> &middot; <?= html_escape($nama_unit) ?></p>
+    <?php if ($laporan->jenis_laporan === 'Tahunan') : ?>
+        <p>Tahun <?= (int) $laporan->tahun ?> &middot; <?= html_escape($nama_unit) ?></p>
+    <?php else : ?>
+        <p>Periode <?= html_escape($triwulan) ?> Tahun <?= (int) $laporan->tahun ?> &middot; <?= html_escape($nama_unit) ?></p>
+    <?php endif; ?>
 </div>
 
 <table class="identitas">
@@ -51,7 +65,7 @@
     </tr>
     <tr>
         <td class="label">Cakupan</td><td>: <?= html_escape($nama_unit) ?></td>
-        <td class="label">Triwulan</td><td>: <?= html_escape($triwulan) ?></td>
+        <td class="label"><?= ($laporan->jenis_laporan === 'Tahunan') ? 'Tahun' : 'Triwulan' ?></td><td>: <?= ($laporan->jenis_laporan === 'Tahunan') ? (int) $laporan->tahun : html_escape($triwulan) ?></td>
     </tr>
     <tr>
         <td class="label">Disahkan Oleh</td><td>: <?= html_escape($laporan->disahkan_oleh ?: '-') ?></td>
@@ -88,7 +102,7 @@ foreach ($bagian as $judul => $isi) :
         <tr>
             <th style="width:28px">No</th>
             <th style="width:78px">Kode</th>
-            <th>Risiko</th>
+            <th>Peristiwa Risiko</th>
             <th style="width:48px">Skor</th>
             <th style="width:80px">Level</th>
         </tr>
@@ -101,7 +115,7 @@ foreach ($bagian as $judul => $isi) :
             <tr>
                 <td class="text-center"><?= $i + 1 ?></td>
                 <td><?= html_escape($r->kode_risiko) ?></td>
-                <td><?= html_escape($r->risiko) ?></td>
+                <td><?= html_escape(!empty($r->peristiwa_risiko) ? $r->peristiwa_risiko : $r->risiko) ?></td>
                 <td class="text-center"><?= (int) $r->nilai_residual ?></td>
                 <td><?= html_escape($r->level_residual) ?></td>
             </tr>
@@ -115,7 +129,7 @@ foreach ($bagian as $judul => $isi) :
         <tr>
             <th style="width:28px">No</th>
             <th style="width:72px">Kode</th>
-            <th>Risiko</th>
+            <th>Peristiwa Risiko</th>
             <th style="width:78px">Unit</th>
             <th style="width:48px">Inherent</th>
             <th style="width:48px">Residual</th>
@@ -131,7 +145,7 @@ foreach ($bagian as $judul => $isi) :
             <tr>
                 <td class="text-center"><?= $i + 1 ?></td>
                 <td><?= html_escape($r->kode_risiko) ?></td>
-                <td><?= html_escape($r->risiko) ?></td>
+                <td><?= html_escape(!empty($r->peristiwa_risiko) ? $r->peristiwa_risiko : $r->risiko) ?></td>
                 <td><?= html_escape($r->nama_bagian ?: '-') ?></td>
                 <td class="text-center"><?= $r->nilai_inherent !== null ? (int) $r->nilai_inherent : '-' ?></td>
                 <td class="text-center"><?= $r->nilai_residual !== null ? (int) $r->nilai_residual : '-' ?></td>
@@ -173,28 +187,47 @@ foreach ($bagian as $judul => $isi) :
     </tbody>
 </table>
 
-<h5>Lampiran &mdash; Monitoring Triwulan</h5>
+<h5>Lampiran &mdash; Monitoring Perlakuan Risiko <?= ($laporan->jenis_laporan === 'Tahunan') ? '(Tahunan)' : '(Triwulan)' ?></h5>
 <table class="data">
     <thead>
         <tr>
-            <th style="width:28px">No</th>
-            <th style="width:70px">Kode</th>
-            <th>Risiko</th>
-            <th style="width:80px">Status</th>
-            <th>Hasil Monitoring</th>
+            <th style="width:24px">No</th>
+            <th style="width:62px">Kode</th>
+            <th>Peristiwa Risiko</th>
+            <th style="width:54px">Skor Lama&rarr;Baru</th>
+            <th style="width:52px">Tren</th>
+            <th style="width:58px">Kontrol Efektif</th>
+            <th style="width:70px">Status</th>
+            <th>Hasil Monitoring / Sebab Perubahan</th>
+            <th style="width:50px">Reassess</th>
         </tr>
     </thead>
     <tbody>
         <?php if (empty($data['monitoring'])) : ?>
-            <tr><td colspan="5" class="text-center">Belum ada catatan monitoring pada periode ini.</td></tr>
+            <tr><td colspan="9" class="text-center">Belum ada catatan monitoring pada periode ini.</td></tr>
         <?php endif; ?>
         <?php foreach ($data['monitoring'] as $i => $m) : ?>
+            <?php
+            $skorLama = (isset($m->nilai_lama) && $m->nilai_lama !== null && $m->nilai_lama !== '') ? (int) $m->nilai_lama : '-';
+            $skorBaru = (isset($m->nilai_baru) && $m->nilai_baru !== null && $m->nilai_baru !== '') ? (int) $m->nilai_baru : '-';
+            $peristiwa = !empty($m->peristiwa_risiko) ? $m->peristiwa_risiko : (isset($m->risiko) ? $m->risiko : '-');
+            $hasilMon = trim((string) ($m->hasil_monitoring ?: ''));
+            $sebab = trim((string) ($m->sebab_perubahan ?: ''));
+            $isiMon = $hasilMon;
+            if ($sebab !== '') {
+                $isiMon .= ($isiMon !== '' ? "\n" : '') . 'Sebab: ' . $sebab;
+            }
+            ?>
             <tr>
                 <td class="text-center"><?= $i + 1 ?></td>
                 <td><?= html_escape($m->kode_risiko) ?></td>
-                <td><?= html_escape($m->risiko) ?></td>
+                <td><?= html_escape($peristiwa) ?></td>
+                <td class="text-center"><?= $skorLama ?>&rarr;<?= $skorBaru ?></td>
+                <td class="text-center"><?= html_escape($m->perubahan ?: '-') ?></td>
+                <td class="text-center"><?= html_escape($m->kontrol_masih_efektif ?: '-') ?></td>
                 <td><?= html_escape($m->status_tindakan ?: '-') ?></td>
-                <td><?= nl2br(html_escape($m->hasil_monitoring ?: '-')) ?></td>
+                <td><?= nl2br(html_escape($isiMon !== '' ? $isiMon : '-')) ?></td>
+                <td class="text-center"><?= !empty($m->perlu_reassess) ? 'Ya' : 'Tidak' ?></td>
             </tr>
         <?php endforeach; ?>
     </tbody>
@@ -203,23 +236,34 @@ foreach ($bagian as $judul => $isi) :
 <table class="ttd">
     <tr>
         <td>
-            Mengetahui,<br>
-            <?= html_escape($nama_unit) ?><br>
+            Disusun oleh,<br>
+            <strong>Pemilik Risiko</strong><br>
+            <?= html_escape($nama_unit) ?>
             <div class="ruang"></div>
-            <u><?= html_escape($laporan->disahkan_oleh ?: '..............................') ?></u>
+            <?php if (!empty($ttd_pemilik)) : ?>
+                <span class="nama"><?= html_escape($ttd_pemilik->nama_petugas ?: '..............................') ?></span><br>
+                <span class="small"><?= !empty($ttd_pemilik->nik) ? 'NIK ' . html_escape($ttd_pemilik->nik) : '' ?></span>
+            <?php else : ?>
+                <u>..............................</u>
+            <?php endif; ?>
         </td>
         <td>
-            Disusun,<br>
-            Pengelola Risiko<br>
+            Mengetahui,<br>
+            <strong>Direktur</strong><br>
+            Perumdam Ijen Tirta
             <div class="ruang"></div>
-            <u>..............................</u>
+            <?php if (!empty($ttd_direktur)) : ?>
+                <span class="nama"><?= html_escape($ttd_direktur->nama_petugas ?: '..............................') ?></span><br>
+                <span class="small"><?= !empty($ttd_direktur->jabatan_ttd) ? html_escape($ttd_direktur->jabatan_ttd) : '' ?></span>
+            <?php else : ?>
+                <u>..............................</u>
+            <?php endif; ?>
         </td>
     </tr>
 </table>
 
-<p class="small">
-    Dokumen ini dihasilkan otomatis dari Sistem Manajemen Risiko Perumdam Ijen Tirta.
-    Status dokumen: <?= html_escape($laporan->status) ?>.
+<p class="small" style="margin-top: 50px;">
+    Dokumen ini Dicetak <?= (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') ?> WIB.
 </p>
 
 </body>

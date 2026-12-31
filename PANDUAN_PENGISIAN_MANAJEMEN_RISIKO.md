@@ -14,20 +14,26 @@ Risiko = **efek ketidakpastian terhadap sasaran**, jadi sasaran wajib ditetapkan
 
 | # | Tahap | Menu | Output |
 |---|-------|------|--------|
-| 0 | Pengaturan | **Pengaturan** | Skala 3 level, Tahun Aktif & kunci periode benar |
+| 0 | Pengaturan | **Pengaturan** | Skala 5 level BPKP, Tahun Aktif & kunci periode benar |
 | 0B | **Tahun Siklus & Salin Tahun** | **Salin Tahun** | Kerangka tahun baru siap; tahun lama tetap utuh |
 | 1 | **Sasaran / Objektif** | **Objektif & RKAP** | Daftar sasaran 2027 + status rekonsiliasi |
 | 1B | **Komunikasi & Konsultasi** | **Komunikasi** | Sesi 3 langkah, 4 pertanyaan, 5 hasil, tindak lanjut |
 | 2 | Lingkup, Konteks, Kriteria | **Lingkup** | Dokumen lingkup berstatus **FINAL** |
-| 3 | Identifikasi Risiko | **Risk Register** | Risiko terdaftar & terhubung ke sasaran |
-| 4 | Analisis Risiko | **Analisis** | Skor inherent + residual + Risk Owner |
-| 5 | Evaluasi Risiko | **Evaluasi** | Keputusan: Accept/Monitor/Treat/Escalate |
+| 3 | Identifikasi Risiko | **Risk Register** | Risiko terdaftar, terhubung ke sasaran, + **skor inherent** |
+| 4 | Analisis Risiko | **Analisis** | Kontrol + **skor residual** + Risk Owner |
+| 5 | Evaluasi Risiko | **Evaluasi** | Nilai evaluasi (Admin/Tim Satgas) + Keputusan: Accept/Monitor/Treat/Escalate |
 | 6 | Perlakuan Risiko | **Perlakuan** | Rencana tindakan, PIC, jadwal, anggaran |
 | 7 | Pemantauan & Peninjauan | **Monitoring** | Catatan triwulan + skor baru (L × D) |
 | 8 | Pencatatan & Pelaporan | **Laporan** | Laporan FINAL + PDF |
 
 > Semua angka level, warna, dan aksi otomatis dihitung dari tabel `mri_tingkat_risiko`
-> (skala aktif: **Rendah 1–10, Sedang 11–15, Tinggi 16–25**) — ubah lewat menu Pengaturan.
+> (skala aktif 5 level BPKP: **Sangat Rendah 1–5, Rendah 6–11, Sedang 12–15,
+> Tinggi 16–19, Sangat Tinggi 20–25**) — ubah lewat menu Pengaturan.
+
+> **Verifikasi bukan tahap baru.** Sesuai materi CRMO, alur tetap 8 tahap. Verifikasi
+> hanyalah gerbang persetujuan di dalam Tahap 3 dan Tahap 4: unit mengajukan lewat
+> tombol **Ajukan Verifikasi**, lalu Administrator memeriksa lewat tombol **Verifikasi**
+> pada halaman Register/Analisis. Karena itu tidak ada menu tersendiri di sidebar.
 
 ---
 
@@ -35,7 +41,7 @@ Risiko = **efek ketidakpastian terhadap sasaran**, jadi sasaran wajib ditetapkan
 
 **Menu: Pengaturan**
 
-- [ ] Skala level = 3 level (Rendah/Sedang/Tinggi) dengan rentang sesuai kebijakan
+- [ ] Skala level = 5 level BPKP (Sangat Rendah/Rendah/Sedang/Tinggi/Sangat Tinggi) dengan rentang sesuai kebijakan
 - [ ] Risk appetite/tolerance per kategori sudah diisi (bila dipakai)
 - [ ] **Tahun Aktif** sudah sesuai siklus yang sedang dikerjakan
 - [ ] Kunci periode **terbuka** selama pengisian (kunci lagi setelah final)
@@ -145,8 +151,14 @@ Klik **Tambah Objektif**, isi:
 Klik **Simpan**.
 
 ### 1b. Rekonsiliasi sasaran
-Rekonsiliasi = konfirmasi bahwa keterkaitan sasaran ↔ risiko sudah benar.
-Di daftar objektif, isi **Nilai Realisasi** → status **BELUM → SELESAI**.
+Rekonsiliasi = konfirmasi bahwa angka RKAP dan keterkaitan sasaran ↔ risiko sudah benar.
+Di daftar objektif, Administrator membuka **Rekonsiliasi**, mengisi **Nilai Realisasi**,
+lalu menetapkan status **BELUM → SELESAI**.
+
+- **Hanya Administrator** yang melihat tombol **Rekonsiliasi**. UPK/PIC tidak.
+- Selama **BELUM**, UPK/PIC masih dapat mengubah objektif unitnya (bila kunci periode terbuka).
+- Setelah **SELESAI**, tombol **Ubah** hilang dan objektif terkunci bagi UPK/PIC.
+  Koreksi hanya dapat dilakukan Administrator.
 
 - [ ] Seluruh sasaran penting sudah terdaftar
 - [ ] Status rekonsiliasi semua sasaran = **SELESAI**
@@ -247,6 +259,10 @@ Isian utama:
 
 Terakhir: ubah **Status DRAFT → FINAL**.
 
+> **Akses:** tombol **Tambah Lingkup** dan **Ubah** hanya tersedia untuk
+> **Administrator**. UPK/PIC dapat membaca dokumen lingkup, tetapi tidak dapat
+> menambah atau mengubahnya.
+
 > **Catatan:** bagian Konsultasi pada form ini adalah **ringkasan dokumen**.
 > Detail tiap sesi (tiga langkah, empat pertanyaan, lima hasil, tindak lanjut)
 > dicatat di menu **Komunikasi & Konsultasi** agar tidak tercampur dengan
@@ -316,11 +332,41 @@ Nomor urut dihitung **per segmen**, jadi `IJT-OPR-02` dan `IJT-KEU-01` bisa berd
 | Daftar Akibat | `Finansial\|Kerugian sampai Rp 500 juta` — satu akibat per baris |
 | Proses | ☑ proses terkait |
 | **Objektif** | ☑ **sasaran yang terpengaruh** (WAJIB dicentang — inilah kaitan risiko ↔ sasaran) |
+| **Skor Inherent (wajib)** | Likelihood 1–5 × Dampak 1–5 → nilai & level terisi otomatis. Ini skor **sebelum kontrol**. |
 
 Klik **Simpan**.
 
 - [ ] Setiap risiko **menyentuh minimal 1 objektif** (centang di bagian Objektif)
 - [ ] Rumusan memuat event + dampak terhadap sasaran (bukan sekadar "pompa rusak")
+- [ ] **Skor inherent terisi** (Likelihood dan Dampak) — wajib saat menambah risiko
+
+> **Residual tidak diisi di sini.** Skor residual baru ditetapkan pada **Tahap 4 — Analisis** setelah kontrol dievaluasi. Register hanya menampilkan skor **inherent**.
+
+### Verifikasi identifikasi + inherent
+
+Identifikasi risiko dan skor inherent harus **diajukan lalu diverifikasi Administrator**:
+
+1. UPK/PIC unit mengisi identifikasi + inherent, menyimpan, lalu menekan
+   **Ajukan Verifikasi** di halaman detail risiko (menu Register).
+2. Status berubah menjadi **DIAJUKAN** dan data **terkunci** — unit tidak dapat
+   mengubah identifikasi/inherent selama menunggu.
+3. Administrator membuka **Verifikasi Analisa** → **Periksa**, lalu memilih
+   **Setujui** atau **Tolak**.
+   - **DISETUJUI**: identifikasi + inherent terkunci permanen untuk unit.
+   - **DITOLAK**: wajib disertai catatan; unit memperbaiki lalu mengajukan ulang.
+4. Bila nilai yang sudah disetujui perlu dikoreksi, Administrator memakai
+   **Buka Verifikasi** (wajib alasan). Status menjadi **DITOLAK** dan unit dapat
+   memperbaiki.
+5. **Tarik Pengajuan:** unit dapat mengembalikan status `DIAJUKAN` → `DRAFT`
+   selama Administrator belum memutuskan; jejak `ditarik_inherent_at/by` dicatat.
+
+> Hanya **Administrator** yang boleh menyetujui/menolak. **Auditor/SPI** dapat
+> membuka antrean dan memeriksa materi, tetapi tidak dapat memutuskan.
+> Pengajuan verifikasi adalah hak unit; **Administrator tidak menekan Ajukan**,
+> perannya memverifikasi.
+
+- [ ] Identifikasi + inherent sudah **diajukan** dan **disetujui** Administrator
+- [ ] Bila ditolak, catatan sudah diperbaiki dan diajukan ulang
 
 ---
 
@@ -330,10 +376,11 @@ Klik **Simpan**.
 
 | Bagian | Isi |
 |---|---|
-| **Inherent** (sebelum kontrol) | Likelihood 1–5 × Consequence 1–5 → nilai terisi otomatis |
-| **Residual** (sesudah kontrol) | Likelihood × Consequence sesudah kontrol |
+| **Inherent** (sebelum kontrol) | **Hanya baca** — berasal dari Risk Register dan sudah diverifikasi Administrator; koreksi dilakukan lewat menu Register setelah verifikasi dibuka |
+| **Residual** (sesudah kontrol) | Likelihood × Consequence sesudah kontrol — **baru diisi di tahap ini** |
 | Kontrol uraian | kontrol yang sudah berjalan |
-| Kontrol ada / memadai | Ada–Tidak / Memadai–Belum |
+| Desain pengendalian | **A** (ada) / **T** (tidak ada) |
+| Efektivitas pengendalian | **TE** tidak efektif / **KE** kurang efektif / **E** efektif |
 | **Risk Owner** | pihak yang **berwenang & akuntabel** atas risiko (Kepala UPK/Pimpinan unit), bukan sekadar pelaksana |
 | Ringkasan | simpulan analisis |
 
@@ -342,26 +389,67 @@ Klik **Simpan**.
 
 > **Catatan:** Risk Owner diisi di **Analisis**, ditampilkan di **Risk Register**.
 
+### Verifikasi kontrol + residual
+
+Setelah residual disimpan, ajukan verifikasinya:
+
+1. UPK/PIC unit menekan **Ajukan Verifikasi** pada form/halaman Analisa.
+2. Status menjadi **DIAJUKAN**; kontrol dan residual **terkunci** sementara.
+3. Administrator memeriksa di **Verifikasi Analisa** → **Periksa** → **Setujui**
+   atau **Tolak** (penolakan wajib catatan).
+4. Residual baru dianggap final saat **DISETUJUI**. Evaluasi risiko
+   (**Tahap 5**) hanya dapat dilakukan setelah status ini tercapai.
+5. Bila residual diubah dari menu **Monitoring** (sinkronisasi skor baru),
+   status residual otomatis kembali **DRAFT** dan harus diajukan/disetujui ulang.
+6. **Tarik Pengajuan:** selama Administrator belum memutuskan, unit dapat
+   mengembalikan `DIAJUKAN` → `DRAFT` untuk memperbaiki residual; jejak
+   `ditarik_residual_at/by` dan `catatan_pengajuan_residual` dicatat.
+   Administrator tidak menekan **Ajukan** — pengajuan tetap milik unit.
+
+- [ ] Kontrol + residual sudah **diajukan** dan **disetujui** Administrator
+- [ ] Status verifikasi residual = **DISETUJUI** sebelum mengisi Evaluasi
+
 ---
 
 ## TAHAP 5 — EVALUASI RISIKO
 
-**Menu: Evaluasi** → klik **Evaluasi** pada baris risiko
+**Menu: Evaluasi** → klik **Evaluasi / Ubah** pada baris risiko
+
+Evaluasi adalah membandingkan **residual** dengan **kriteria risiko** (level risiko dan
+risk appetite/tolerance), lalu menetapkan keputusan: **Accept, Monitor, Treat, atau
+Escalate** (materi CRMO/ISO 31000 Klausa 6.6).
+
+**Evaluasi tidak membuat skor baru.** Skor yang dievaluasi adalah **skor residual** yang
+sudah disetujui pada Tahap Analisa. Angka residual dibandingkan dengan ambang/band
+(mis. `≤10` dapat diterima, `11–15` perlu monitoring/treatment, `>15` treatment prioritas).
+**Administrator/Tim Satgas menetapkan keputusan**; **UPK/PIC hanya melihat**.
 
 Di bagian atas form ditampilkan **ringkasan risiko** (kode, uraian risiko, unit, kategori,
 tipe, tahun/TW awal, status kendali, status risiko, peristiwa, penyebab, dan sasaran/KPI)
 supaya jelas risiko mana yang sedang dievaluasi — judul halaman hanya memuat kodenya.
 
+**Prasyarat (gerbang Tahap 4):**
+
+- Evaluasi baru **aktif setelah residual berstatus DISETUJUI** oleh Administrator.
+- Bila residual masih **DRAFT/DIAJUKAN/DITOLAK**, tombol berubah menjadi
+  **Menunggu verifikasi** (atau **Analisa** bila residual belum diisi).
+- Bila kunci periode **Analisa Risiko** sedang ditutup, tombol berubah menjadi **Terkunci**.
+- **UPK/PIC hanya melihat unitnya sendiri** dan tidak dapat mengubah nilai/keputusan;
+  Administrator/role lintas unit melihat semua unit. Auditor/Keuangan/Publik dapat
+  membuka form dalam **mode baca** (tanpa tombol Simpan).
+
 Pengisian otomatis/guardrail:
 
-1. **Nilai Evaluasi = skor RESIDUAL** (tidak bisa diisi bebas — sesuai QRMO slide 39)
-2. **Level & rekomendasi aksi (band)** dihitung dari skala aktif:
+1. **Skor residual** — ditampilkan **read-only** sebagai dasar evaluasi (bukan isian);
+   angkanya berasal dari Analisa yang sudah disetujui
+2. **Level & rekomendasi aksi (band)** dihitung dari **skor residual** pada skala aktif:
    - Rendah (1–10) → **Accept**
    - Sedang (11–15) → **Monitor**
    - Tinggi (16–25) → **Treat**
 3. **Keputusan**: pilih sesuai rekomendasi, atau pilih lain → **wajib tulis Alasan**
    - Jika beda dari rekomendasi → otomatis ditandai **PERLU_REVIEW**
-4. Eskalasi: centang bila perlu eskalasi ke pimpinan, pilih `eskalasi_ke`
+4. **Escalate wajib**: centang **Perlu Eskalasi** dan isi **Eskalasi ke** — tanpa itu
+   evaluasi **tidak dapat disimpan** (divalidasi server)
 5. TW & tanggal evaluasi → **Simpan**
 
 ### Arti keputusan
@@ -371,42 +459,98 @@ Pengisian otomatis/guardrail:
 | **Accept** | Risiko diterima apa adanya; sisa risiko masih dalam batas appetite. | Skor residual ≤ appetite kategori, dampak kecil, kontrol memadai. *Contoh: skor 6, appetite 10.* | Tidak wajib rencana perlakuan; cukup pemantauan rutin. |
 | **Monitor** | Belum perlu ditangani sekarang, tetapi harus diawasi. | Masih dalam appetite namun mendekati batas, atau level menengah dengan kontrol berjalan. *Contoh: skor 12, appetite 15.* | Dicatat di Monitoring tiap triwulan; bila tren naik, ubah ke `Treat`. |
 | **Treat** | Risiko wajib diturunkan dengan tindakan nyata (mitigasi). | Skor melebihi appetite kategori atau level Tinggi dan berdampak pada sasaran/KPI. *Contoh: skor 18, appetite 15.* | Wajib disusun di menu **Perlakuan** (strategi, PIC, jadwal, anggaran); terhitung "perlu ditindaklanjuti" di Laporan. |
-| **Escalate** | Di luar kewenangan unit — keputusan diserahkan ke atasan. | Skor melewati batas eskalasi kategori, berdampak lintas unit/strategis, atau butuh keputusan Direksi/Komite. *Contoh: skor 22, batas 15.* | Centang **Perlu Eskalasi** + isi **Eskalasi ke** agar muncul di kartu "Risiko Perlu Eskalasi" dashboard; rencana perlakuan tetap disusun. |
+| **Escalate** | Di luar kewenangan unit — keputusan diserahkan ke atasan. | Skor melewati batas eskalasi kategori, berdampak lintas unit/strategis, atau butuh keputusan Direksi/Komite. *Contoh: skor 22, batas 15.* | Wajib centang **Perlu Eskalasi** + isi **Eskalasi ke** agar tersimpan dan muncul di kartu "Risiko Perlu Eskalasi" dashboard; rencana perlakuan tetap disusun. |
 
 **Band hanya saran otomatis** dari skor residual; keputusan boleh berbeda asalkan alasannya
-jelas. **Alasan wajib diisi** — mis. *"Skor 18 melebihi appetite 15 dan menyangkut 25 sumur bor."*
-`Escalate` tanpa mencentang **Perlu Eskalasi** tidak muncul di dashboard.
+jelas. **Alasan wajib diisi** — mis. *"Skor 18 melebihi appetite 15 dan menyangkut 25 sumur
+bor."* Tidak ada kolom nilai evaluasi baru: yang ditetapkan hanyalah **keputusan**.
 
-**Review override (khusus Administrator/Auditor):**
-Daftar evaluasi → filter **Status Review = Perlu Review** → klik **Review** → beri catatan → **Tandai Ditinjau**.
+**Review override (Administrator/Auditor):**
+Daftar evaluasi → filter **Status Review = Perlu Review** → klik **Review** → beri catatan →
+**Tandai Ditinjau**. Hanya status **PERLU_REVIEW** yang dapat ditinjau; evaluasi yang sudah
+**SESUAI** atau **DITINJAU** tidak dapat ditinjau ulang. Evaluasi yang sudah ditinjau
+menampilkan catatan secara baca-saja.
 
-- [ ] Nilai evaluasi = skor residual (21/21 sudah)
+- [ ] Keputusan evaluasi ditetapkan Administrator/Tim Satgas dari skor residual
+- [ ] Band sudah sesuai skor residual
 - [ ] Keputusan yang menyimpang dari band sudah ditinjau Admin/Auditor
 
-> **Catatan data saat ini:** 21 evaluasi sudah memakai residual; **20 berstatus PERLU_REVIEW** menunggu tinjauan.
+> **Catatan data saat ini:** 22 evaluasi sudah terisi. Keputusan ditetapkan dari skor
+> residual; **20 berstatus PERLU_REVIEW** menunggu tinjauan, 2 sudah SESUAI.
 
 ---
 
 ## TAHAP 6 — PERLAKUAN RISIKO
 
-**Menu: Perlakuan → Tambah**
+**Menu: Perlakuan → Tambah** (rute `manrisk/perlakuan/form/{id_register}`)
 
-| Field | Isi |
-|---|---|
-| Strategi | **Avoid / Reduce / Share / Accept** |
-| Alasan Strategi | kenapa strategi itu dipilih |
-| Uraian Tindakan | aksi konkret, mis. "preventive maintenance pipa + pemasangan pressure sensor" |
-| Indikator Sukses | ukuran keberhasilan |
-| Sumber Daya | SDM, alat, anggaran |
-| Anggaran Biaya | Rp |
-| Jadwal | Mulai – Selesai |
-| PIC | pelaksana |
-| **Status Laksana** | **BELUM → DALAM_PROSES → SELESAI** |
+Rencana perlakuan hanya dapat disimpan setelah risiko **dievaluasi** (Tahap 5).
+Form tidak lagi otomatis memilih `REDUCE`; pilih strategi yang sesuai dengan
+sifat risiko dan keputusan evaluasi.
+
+**Siapa yang mengisi?** Sesuai ISO 31000:2018 Klausa 6.7 dan materi CRMO,
+**risk owner** (UPK/PIC unit) menyusun usulan perlakuan karena paling memahami
+konteks risikonya, sedangkan **Administrator/Tim Satgas MR** memverifikasi agar
+rencana selaras dengan appetite, kebijakan MR, dan RKAP. Verifikasi **bukan
+tahap baru** — tetap bagian dari Tahap 6, bukan tahap ke-9.
+
+| Field | Isi | Wajib |
+|---|---|---|
+| Strategi | **Avoid / Reduce / Share / Accept** | Ya |
+| Alasan Strategi | kenapa strategi itu dipilih — jangan satu alasan untuk semua risiko | Ya |
+| Uraian Tindakan | aksi konkret, mis. "preventive maintenance pipa + pemasangan pressure sensor" | Ya |
+| Indikator Sukses | ukuran keberhasilan | Ya |
+| Output / Hasil | hasil nyata setelah tindakan dijalankan (Formulir 4 BPKP) | Tidak |
+| Target Residual | L × D setelah perlakuan; nilai dan level dihitung otomatis dari `mri_tingkat_risiko` | Tidak |
+| Sumber Daya | SDM, alat, anggaran | Tidak |
+| Anggaran Biaya | Rp. `25.000.000`, `25000000`, `25,000,000`, dan `1.234,56` diterima | Tidak |
+| Jadwal | Mulai – Selesai; selesai tidak boleh mendahului mulai | Ya |
+| PIC | pelaksana | Ya |
+| **Status Laksana** | **BELUM → DALAM_PROSES → SELESAI**; dapat diperbarui dari Monitoring | Ya |
+
+**Alur verifikasi rencana:**
+
+`DRAFT` → diajukan unit → `DIAJUKAN` → Administrator memutuskan → `DISETUJUI` / `DITOLAK`.
+
+- Hanya **Administrator/Tim Satgas** yang menyetujui atau menolak.
+- Penolakan wajib disertai catatan; catatan tampil di form unit.
+- Perubahan atas rencana yang sudah diajukan/disetujui mengembalikan status ke **DRAFT** dan harus diverifikasi ulang.
+- Rencana `DIAJUKAN` tidak dapat diubah sampai Administrator memutuskan atau unit menarik pengajuan.
+- **Tarik Pengajuan:** unit dapat mengembalikan `DIAJUKAN` → `DRAFT` selama Administrator belum memutuskan; jejak `ditarik_at/ditarik_by` dicatat.
+- **ACCEPT tidak tersedia** bila keputusan evaluasi `Treat`/`Escalate`; pilih AVOID, REDUCE, atau SHARE.
+- UPK/PIC hanya mengubah unitnya sendiri; Auditor/SPI, Keuangan, dan Publik hanya membaca.
+- Saat periode **Penanganan Risiko** dikunci, form tampil baca-saja (bukan dialihkan).
+
+**Pengajuan oleh unit dan bantuan Administrator:**
+
+- Langkah normal: **unit menyimpan DRAFT → unit menekan Ajukan Verifikasi** (dari form atau daftar) → Administrator memutuskan. Dua langkah ini sengaja dipertahankan sebagai pengakuan *risk owner*.
+- Administrator **boleh membantu mengisi/menyimpan DRAFT** bila UPK/PIC kesulitan; DRAFT tersebut ditandai **“Disiapkan Administrator”** agar unit meninjau sebelum mengajukan.
+- **Jalur darurat:** Administrator dapat **mengajukan atas nama unit**, tetapi **wajib menulis catatan alasan**; kolom `diajukan_by` dan `catatan_pengajuan` mencatatnya untuk audit.
+- Tombol **Ajukan** tidak ditampilkan untuk Administrator pada alur normal; Administrator bertindak sebagai pemutus.
+
+**Tampilan daftar:**
+
+- Risiko yang sudah dievaluasi tetapi belum punya rencana tetap muncul sebagai
+  baris **“Belum ada rencana”** di dalam tabel — bukan lagi panel terpisah di
+  luar tabel, agar tetap ringkas walau jumlahnya banyak.
+- Gunakan filter **Verifikasi → Belum ada rencana** untuk menampilkan hanya
+  baris tersebut. Baris `Treat`/`Escalate` diberi tanda **wajib dibuat**.
+- Administrator membuka antrean lewat tombol **Antrean Verifikasi** di halaman
+  Perlakuan (bukan menu sidebar). Saat filter aktif, tersedia tombol
+  **Kembali ke Perlakuan** untuk kembali ke daftar penuh.
+- Di daftar, aksi Administrator mengikuti status: **DRAFT → “Menunggu pengajuan unit”**,
+  **DIAJUKAN → tombol Verifikasi + Setujui**, **DISETUJUI → Buka**. Rencana `DRAFT`
+  tidak dapat disetujui sebelum unit mengajukan.
 
 - [ ] Setiap risiko berkeputusan Treat/Escalate punya rencana perlakuan
-- [ ] Status diperbarui berkala (bukan selamanya BELUM)
+- [ ] Strategi dipilih sesuai sifat risiko, bukan otomatis REDUCE
+- [ ] Rencana lengkap: alasan, uraian, indikator, PIC, dan jadwal
+- [ ] Rencana sudah **DISETUJUI** Administrator
+- [ ] Status laksana diperbarui berkala (bukan selamanya BELUM)
 
-> **Catatan data saat ini:** 21 perlakuan ada, **20 masih status BELUM**.
+> **Catatan data saat ini (2027):** 21 rencana perlakuan, seluruhnya **DISETUJUI**.
+> Strategi: 18 REDUCE, 2 SHARE (`IJT-OPR-05`, `IJT-K3-01`), 1 ACCEPT (`IJT-PEL-02`).
+> Status pelaksanaan masih **BELUM** dan diperbarui lewat Monitoring.
 
 ---
 
@@ -423,7 +567,7 @@ Penyebab, Dampak, Rencana Pengendalian & Penanganan, Deskripsi Biaya Mitigasi,
 PIC, K, D, Nilai, Tingkat Risiko, dan Keputusan.
 
 - Filter: **Unit** (untuk Admin/role lintas unit), **Tingkat**, **Tahun**, dan **Cari**.
-- Tombol: **Cetak / PDF** (A4 landscape) dan **Ekspor Excel (CSV)**.
+- Tombol: **Cetak / PDF** (berkas PDF Dompdf, A4 landscape) dan **Ekspor Excel (CSV)**.
 - Akun UPK hanya melihat risiko unitnya sendiri.
 - Bila ada kolom kosong, lengkapi di menu tahapannya (Register/Analisis/
   Evaluasi/Perlakuan), bukan di halaman ini.
@@ -501,8 +645,8 @@ PIC, K, D, Nilai, Tingkat Risiko, dan Keputusan.
 - [ ] **Komunikasi**: minimal satu sesi **SELESAI**, 4 pertanyaan terjawab, tindak lanjut punya PIC
 - [ ] **Lingkup**: status **FINAL**, hasil konsultasi terisi
 - [ ] **Register**: setiap risiko terhubung ke minimal 1 objektif
-- [ ] **Analisis**: skor inherent + residual terisi, Risk Owner ada
-- [ ] **Evaluasi**: nilai = residual; override sudah ditinjau Admin/Auditor
+- [ ] **Analisis**: skor residual terisi, Risk Owner ada (inherent sudah diisi di Register)
+- [ ] **Evaluasi**: nilai ditetapkan Admin/Tim Satgas (default residual); override sudah ditinjau Admin/Auditor
 - [ ] **Perlakuan**: status tidak masih semua BELUM
 - [ ] **Monitoring**: catatan triwulan terisi, skor baru (L × D) tercatat
 - [ ] **Laporan**: Susun Laporan Otomatis → tinjau → Sahkan → PDF
@@ -518,7 +662,7 @@ Progres 8 tahap dapat dipantau real-time di **Dashboard** (kartu `x/y` + persen 
 | Tahap 1 di dashboard "Belum" | Belum ada sesi komunikasi berstatus SELESAI | Catat sesi di menu **Komunikasi & Konsultasi** |
 | Tahap 2 di dashboard "Belum" | Lingkup masih DRAFT | Lengkapi & FINALkan Lingkup |
 | Level risiko berubah sendiri | Level dihitung ulang dari skala | Cek skala di Pengaturan |
-| Evaluasi masuk "Perlu Review" | Keputusan beda dari band residual | Ditinjau Admin/Auditor lewat menu Evaluasi |
+| Evaluasi masuk "Perlu Review" | Keputusan beda dari band (skor residual) | Ditinjau Admin/Auditor lewat menu Evaluasi |
 | "Isi dari Data" tidak mengubah teks | Field sudah terisi | Hapus dulu teks lama, baru klik lagi |
 | Laporan unit bentrok | unique key lama | Sudah diperbaiki (`id_upk` ikut kunci) |
 | Data tahun lama seolah hilang | Tahun Aktif diarahkan ke tahun baru | Pilih tahun lama di dropdown **Tahun** atau buka `?tahun=2027` |

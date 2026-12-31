@@ -7,7 +7,26 @@
  * peta band disuntikkan sebagai JSON sehingga keduanya tidak pernah berbeda.
  */
 $a = $analisa;
-$isEdit = $a !== null;
+// Baris parsial dari Register (inherent saja) belum dianggap "pernah diubah":
+// yang ditampilkan di footer adalah waktu analisa lengkap terakhir.
+$isEdit = $a !== null && $a->nilai_residual !== null;
+$bolehResidual = !empty($boleh_residual);
+$bolehAjukan = !empty($boleh_ajukan);
+$bolehTarik = !empty($boleh_tarik);
+
+$badgeVerif = function ($status) {
+    $peta = [
+        'DRAFT'     => ['secondary', 'Draft'],
+        'DIAJUKAN'  => ['warning', 'Menunggu Verifikasi'],
+        'DISETUJUI' => ['success', 'Disetujui'],
+        'DITOLAK'   => ['danger', 'Ditolak'],
+    ];
+    if ($status === null || $status === '') {
+        return '<span class="badge badge-secondary">Belum diajukan</span>';
+    }
+    $p = isset($peta[$status]) ? $peta[$status] : ['secondary', $status];
+    return '<span class="badge badge-' . $p[0] . ' p-2">' . html_escape($p[1]) . '</span>';
+};
 
 $petaJson = [];
 foreach ($tingkat as $t) {
@@ -39,7 +58,7 @@ if ($twAwal < 1 || $twAwal > 4) {
     $twAwal = 1;
 }
 
-$optL = function ($name, $current) {
+$optL = function ($name, $current, $ro = false) {
     $ket = [
         1 => '1 — sangat jarang',
         2 => '2 — jarang',
@@ -47,14 +66,15 @@ $optL = function ($name, $current) {
         4 => '4 — sering',
         5 => '5 — sangat sering',
     ];
-    $html = '<select name="' . $name . '" id="' . $name . '" class="form-control form-control-sm" required>';
+    $html = '<select name="' . $name . '" id="' . $name . '" class="form-control form-control-sm" '
+        . ($ro ? 'disabled' : 'required') . '>';
     for ($i = 1; $i <= 5; $i++) {
         $sel = ((string) $current === (string) $i) ? ' selected' : '';
         $html .= '<option value="' . $i . '"' . $sel . '>' . $ket[$i] . '</option>';
     }
     return $html . '</select>';
 };
-$optD = function ($name, $current) {
+$optD = function ($name, $current, $ro = false) {
     $ket = [
         1 => '1 — dapat diabaikan',
         2 => '2 — kecil',
@@ -62,7 +82,8 @@ $optD = function ($name, $current) {
         4 => '4 — besar',
         5 => '5 — sangat besar',
     ];
-    $html = '<select name="' . $name . '" id="' . $name . '" class="form-control form-control-sm" required>';
+    $html = '<select name="' . $name . '" id="' . $name . '" class="form-control form-control-sm" '
+        . ($ro ? 'disabled' : 'required') . '>';
     for ($i = 1; $i <= 5; $i++) {
         $sel = ((string) $current === (string) $i) ? ' selected' : '';
         $html .= '<option value="' . $i . '"' . $sel . '>' . $ket[$i] . '</option>';
@@ -90,6 +111,40 @@ $optD = function ($name, $current) {
             <?php endif; ?>
 
             <div class="card-body">
+
+                <div class="callout callout-<?= $status_residual === 'DISETUJUI' ? 'success' : ($status_residual === 'DITOLAK' ? 'danger' : ($status_residual === 'DIAJUKAN' ? 'warning' : 'secondary')) ?> py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Verifikasi residual:</strong> <?= $badgeVerif($status_residual) ?>
+                            <?php if ($status_residual === 'DIAJUKAN') : ?>
+                                <small class="d-block mt-1">Menunggu keputusan Administrator. Residual terkunci sementara.</small>
+                                <?php if ($a && !empty($a->diajukan_residual_at)) : ?>
+                                    <small class="d-block text-muted">
+                                        Diajukan <?= html_escape($a->diajukan_residual_at) ?>
+                                        oleh <?= html_escape($a->diajukan_residual_by ?: '-') ?>.
+                                    </small>
+                                <?php endif; ?>
+                                <?php if ($a && !empty($a->catatan_pengajuan_residual)) : ?>
+                                    <small class="d-block text-muted">
+                                        <strong>Catatan pengajuan:</strong> <?= nl2br(html_escape($a->catatan_pengajuan_residual)) ?>
+                                    </small>
+                                <?php endif; ?>
+                            <?php elseif ($status_residual === 'DISETUJUI') : ?>
+                                <small class="d-block mt-1">Residual sudah disetujui dan terkunci. Evaluasi risiko dapat dilakukan.</small>
+                            <?php elseif ($status_residual === 'DITOLAK') : ?>
+                                <small class="d-block mt-1 text-danger">
+                                    Catatan: <?= $a ? nl2br(html_escape($a->catatan_residual ?: '-')) : '-' ?>
+                                    &mdash; perbaiki lalu ajukan ulang.
+                                </small>
+                            <?php elseif ($bolehResidual) : ?>
+                                <small class="d-block mt-1">Lengkapi kontrol dan residual, simpan, lalu ajukan verifikasi.</small>
+                            <?php endif; ?>
+                        </div>
+                        <div>
+                            <small class="text-muted">Inherent: <?= $badgeVerif($status_inherent) ?></small>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- ============ KONTEKS ============
                      Tanpa kelas .alert: templates/footer.php menghapus semua
@@ -133,13 +188,14 @@ $optD = function ($name, $current) {
                             <div class="form-row">
                                 <div class="form-group col-md-6">
                                     <label for="inherent_l">Likelihood <span class="text-danger">*</span></label>
-                                    <?= $optL('inherent_l', $e('inherent_l', 3)) ?>
+                                    <?= $optL('inherent_l', $e('inherent_l', 3), true) ?>
                                 </div>
                                 <div class="form-group col-md-6">
                                     <label for="inherent_d">Dampak <span class="text-danger">*</span></label>
-                                    <?= $optD('inherent_d', $e('inherent_d', 3)) ?>
+                                    <?= $optD('inherent_d', $e('inherent_d', 3), true) ?>
                                 </div>
                             </div>
+                            <small class="text-muted d-block">Inherent diisi pada menu <strong>Register</strong> dan tidak dapat diubah di sini.</small>
 
                             <div class="text-center border-top pt-2">
                                 <div class="display-4 mb-0" id="kalk_inherent">—</div>
@@ -159,11 +215,11 @@ $optD = function ($name, $current) {
                             <div class="form-row">
                                 <div class="form-group col-md-6">
                                     <label for="residual_l">Likelihood <span class="text-danger">*</span></label>
-                                    <?= $optL('residual_l', $e('residual_l', 2)) ?>
+                                    <?= $optL('residual_l', $e('residual_l', 2), !$bolehResidual) ?>
                                 </div>
                                 <div class="form-group col-md-6">
                                     <label for="residual_d">Dampak <span class="text-danger">*</span></label>
-                                    <?= $optD('residual_d', $e('residual_d', 2)) ?>
+                                    <?= $optD('residual_d', $e('residual_d', 2), !$bolehResidual) ?>
                                 </div>
                             </div>
 
@@ -176,44 +232,67 @@ $optD = function ($name, $current) {
                     </div>
                 </div>
 
-                <!-- ============ KONTROL ============ -->
+                <!-- ============ KONTROL ============
+                     Urutan evaluasi kontrol (Formulir 3.a BPKP):
+                     1) desain A/T — ada atau tidak pengendalian,
+                     2) uraian kontrol (hanya bila Ada),
+                     3) efektivitas TE/KE/E (hanya bila Ada).
+                     Residual di panel skor di atas baru ditetapkan
+                     setelah ketiga langkah ini dinilai. -->
+                <?php
+                $kontrolAdaTerpilih = trim((string) $e('kontrol_ada'));
+                $tampilBlokKontrol  = $kontrolAdaTerpilih === 'Ada';
+                ?>
                 <h6 class="text-primary border-bottom pb-1 mb-3 mt-4">
-                    <i class="fas fa-cogs"></i> Kontrol yang Tersedia
+                    <i class="fas fa-cogs"></i> Pengendalian yang Ada
+                    <small class="text-muted font-weight-normal">— evaluasi kontrol sebelum residual ditetapkan</small>
                 </h6>
 
                 <div class="form-group">
-                    <label for="kontrol_uraian">Uraian Kontrol</label>
-                    <textarea name="kontrol_uraian" id="kontrol_uraian" rows="3" class="form-control" placeholder="Prosedur, sistem, atau mekanisme pengendalian yang sudah berjalan"><?= html_escape($e('kontrol_uraian')) ?></textarea>
+                    <label class="d-block mb-1">1. Apakah sudah ada pengendalian atas risiko ini? <span class="text-danger">*</span></label>
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio" id="ka_ya" name="kontrol_ada" value="Ada" class="custom-control-input" <?= $kontrolAdaTerpilih === 'Ada' ? 'checked' : '' ?> <?= $bolehResidual ? '' : 'disabled' ?>>
+                        <label class="custom-control-label" for="ka_ya">Ada</label>
+                    </div>
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio" id="ka_tidak" name="kontrol_ada" value="Tidak" class="custom-control-input" <?= $kontrolAdaTerpilih === 'Tidak' ? 'checked' : '' ?> <?= $bolehResidual ? '' : 'disabled' ?>>
+                        <label class="custom-control-label" for="ka_tidak">Tidak</label>
+                    </div>
+                    <small class="text-muted d-block">Desain: A = ada, T = tidak ada. Langkah 2 dan 3 hanya diisi bila memilih <strong>Ada</strong>.</small>
+                </div>
+
+                <div id="blok_kontrol_ada" style="display:<?= $tampilBlokKontrol ? '' : 'none' ?>">
+                <div class="form-group">
+                    <label for="kontrol_uraian">2. Uraian kontrol yang sudah ada <span class="text-danger">*</span></label>
+                    <textarea name="kontrol_uraian" id="kontrol_uraian" rows="3" class="form-control" <?= $bolehResidual && $tampilBlokKontrol ? '' : 'disabled' ?> placeholder="Prosedur, sistem, atau mekanisme pengendalian yang sudah berjalan"><?= html_escape($e('kontrol_uraian')) ?></textarea>
+                    <small class="text-muted d-block">Sebutkan prosedur/SOP/sistem yang benar-benar berjalan untuk menekan risiko ini.</small>
                 </div>
 
                 <div class="form-row">
-                    <div class="form-group col-md-4">
-                        <label class="d-block mb-1">Kontrol Ada? <span class="text-danger">*</span></label>
-                        <div class="custom-control custom-radio custom-control-inline">
-                            <input type="radio" id="ka_ya" name="kontrol_ada" value="Ada" class="custom-control-input" <?= $e('kontrol_ada', 'Ada') === 'Ada' ? 'checked' : '' ?>>
-                            <label class="custom-control-label" for="ka_ya">Ada</label>
-                        </div>
-                        <div class="custom-control custom-radio custom-control-inline">
-                            <input type="radio" id="ka_tidak" name="kontrol_ada" value="Tidak" class="custom-control-input" <?= $e('kontrol_ada') === 'Tidak' ? 'checked' : '' ?>>
-                            <label class="custom-control-label" for="ka_tidak">Tidak</label>
-                        </div>
+                    <?php
+                    // Efektivitas pengendalian (Formulir 3.a BPKP). Tidak ada
+                    // pilihan bawaan: pengguna wajib menilai sendiri.
+                    $efektivitas = trim((string) $e('kontrol_efektivitas'));
+                    $pilihanEfektivitas = [
+                        'TE' => 'Tidak Efektif (TE)',
+                        'KE' => 'Kurang Efektif (KE)',
+                        'E'  => 'Efektif (E)',
+                    ];
+                    ?>
+                    <div class="form-group col-md-7">
+                        <label class="d-block mb-1">3. Efektivitas Pengendalian <span class="text-danger">*</span></label>
+                        <?php foreach ($pilihanEfektivitas as $kode => $label) : ?>
+                            <div class="custom-control custom-radio custom-control-inline">
+                                <input type="radio" id="ef_<?= $kode ?>" name="kontrol_efektivitas" value="<?= $kode ?>" class="custom-control-input" <?= $efektivitas === $kode ? 'checked' : '' ?> <?= $bolehResidual ? '' : 'disabled' ?>>
+                                <label class="custom-control-label" for="ef_<?= $kode ?>"><?= $label ?></label>
+                            </div>
+                        <?php endforeach; ?>
+                        <small class="text-muted d-block">TE = tidak efektif, KE = kurang efektif, E = efektif menurunkan risiko.</small>
                     </div>
 
-                    <div class="form-group col-md-4">
-                        <label class="d-block mb-1">Kontrol Memadai? <span class="text-danger">*</span></label>
-                        <div class="custom-control custom-radio custom-control-inline">
-                            <input type="radio" id="mm_ya" name="memadai" value="Memadai" class="custom-control-input" <?= $e('memadai', 'Memadai') === 'Memadai' ? 'checked' : '' ?>>
-                            <label class="custom-control-label" for="mm_ya">Memadai</label>
-                        </div>
-                        <div class="custom-control custom-radio custom-control-inline">
-                            <input type="radio" id="mm_tidak" name="memadai" value="Belum Memadai" class="custom-control-input" <?= $e('memadai') === 'Belum Memadai' ? 'checked' : '' ?>>
-                            <label class="custom-control-label" for="mm_tidak">Belum Memadai</label>
-                        </div>
-                    </div>
-
-                    <div class="form-group col-md-4">
+                    <div class="form-group col-md-5">
                         <label for="id_risk_owner">Risk Owner</label>
-                        <select name="id_risk_owner" id="id_risk_owner" class="form-control">
+                        <select name="id_risk_owner" id="id_risk_owner" class="form-control" <?= $bolehResidual ? '' : 'disabled' ?>>
                             <option value="">— belum ditetapkan —</option>
                             <?php foreach ($owner_list as $o) : ?>
                                 <option value="<?= $o->id_risk_owner ?>" <?= (string) $e('id_risk_owner') === (string) $o->id_risk_owner ? 'selected' : '' ?>>
@@ -223,11 +302,16 @@ $optD = function ($name, $current) {
                         </select>
                     </div>
                 </div>
+                </div><!-- /#blok_kontrol_ada -->
+
+                <small id="info_tanpa_kontrol" class="text-muted d-block mb-3" style="display:<?= $tampilBlokKontrol ? 'none' : '' ?>">
+                    Tidak ada pengendalian: uraian dan efektivitas tidak perlu diisi. Residual ditetapkan dari kondisi tanpa pengendalian.
+                </small>
 
                 <!-- ============ RINGKASAN ============ -->
                 <div class="form-group">
                     <label for="ringkasan">Ringkasan Analisis</label>
-                    <textarea name="ringkasan" id="ringkasan" rows="2" class="form-control" placeholder="Penjelasan singkat mengapa skor dipilih"><?= html_escape($e('ringkasan')) ?></textarea>
+                    <textarea name="ringkasan" id="ringkasan" rows="2" class="form-control" <?= $bolehResidual ? '' : 'disabled' ?> placeholder="Penjelasan singkat mengapa skor dipilih"><?= html_escape($e('ringkasan')) ?></textarea>
                 </div>
 
                 <!-- ============ LEGENDA ============ -->
@@ -260,13 +344,45 @@ $optD = function ($name, $current) {
             </div>
 
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Analisa</button>
+                <?php if ($bolehResidual) : ?>
+                    <?php if ($bolehAjukan) : ?>
+                        <div class="form-group mb-2">
+                            <label for="catatan_pengajuan" class="small mb-1">
+                                Catatan pengajuan <span class="text-muted">(opsional)</span>
+                            </label>
+                            <textarea name="catatan_pengajuan" id="catatan_pengajuan" rows="2"
+                                      class="form-control form-control-sm"
+                                      placeholder="Mis. residual sudah dibahas dengan Risk Owner."></textarea>
+                        </div>
+                    <?php endif; ?>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Analisa</button>
+                    <?php if ($bolehAjukan) : ?>
+                        <button type="submit"
+                                formaction="<?= base_url('manrisk/analisa/ajukanResidual/' . $risiko->id_register) ?>"
+                                class="btn btn-success"
+                                onclick="return confirm('Ajukan residual risiko ini untuk verifikasi Administrator? Selama menunggu, residual tidak dapat diubah.');">
+                            <i class="fas fa-paper-plane"></i> Ajukan Verifikasi
+                        </button>
+                    <?php endif; ?>
+                <?php else : ?>
+                    <span class="badge badge-<?= $status_residual === 'DISETUJUI' ? 'success' : 'warning' ?> p-2">
+                        <i class="fas fa-lock"></i>
+                        <?= $status_residual === 'DISETUJUI'
+                            ? 'Residual sudah diverifikasi — terkunci'
+                            : ($status_residual === 'DIAJUKAN' ? 'Menunggu verifikasi Administrator' : 'Hanya baca') ?>
+                    </span>
+                    <?php if ($bolehTarik) : ?>
+                        <form method="post" action="<?= base_url('manrisk/analisa/tarikResidual/' . $risiko->id_register) ?>" class="d-inline">
+                            <button type="submit" class="btn btn-outline-danger"
+                                    onclick="return confirm('Tarik pengajuan residual <?= html_escape($risiko->kode_risiko) ?> dan kembalikan ke DRAFT?');">
+                                <i class="fas fa-undo"></i> Tarik Pengajuan
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <a href="<?= base_url('manrisk/analisa') ?>" class="btn btn-outline-secondary">
                     <i class="fas fa-times"></i> Batal
                 </a>
-                <!-- <a href="<?= base_url('manrisk/register/detail/' . $risiko->id_register) ?>" class="btn btn-outline-secondary">
-                    <i class="fas fa-times"></i> Batal
-                </a> -->
                 <?php if ($isEdit) : ?>
                     <span class="badge badge-light float-right align-self-center mt-2">
                         Terakhir diubah: <?= html_escape($a->modified_at) ?> oleh <?= html_escape($a->modified_by) ?>
@@ -322,4 +438,47 @@ $optD = function ($name, $current) {
         document.getElementById(id).addEventListener('change', hitung);
     });
     hitung();
+
+    // Urutan evaluasi kontrol: 1) Ada/Tidak, 2) uraian, 3) efektivitas.
+    // Uraian & efektivitas hanya bermakna bila pengendalian ada (desain A);
+    // bila "Tidak", keduanya disembunyikan, dikosongkan, dan tidak dikirim
+    // agar tidak tersimpan nilai yang bertentangan dengan Formulir 3.a BPKP.
+    (function() {
+        var ya = document.getElementById('ka_ya');
+        var tidak = document.getElementById('ka_tidak');
+        var uraian = document.getElementById('kontrol_uraian');
+        var radioEf = document.querySelectorAll('input[name="kontrol_efektivitas"]');
+        var blok = document.getElementById('blok_kontrol_ada');
+        var info = document.getElementById('info_tanpa_kontrol');
+        var bolehIsi = <?= $bolehResidual ? 'true' : 'false' ?>;
+
+        function sinkron() {
+            var ada = ya && ya.checked;
+            if (blok) {
+                blok.style.display = ada ? '' : 'none';
+            }
+            if (info) {
+                info.style.display = ada ? 'none' : '';
+            }
+            if (uraian) {
+                uraian.disabled = !bolehIsi || !ada;
+                uraian.required = bolehIsi && ada;
+                if (!ada) {
+                    uraian.value = '';
+                }
+            }
+            radioEf.forEach(function(el) {
+                el.disabled = !bolehIsi || !ada;
+                if (!ada) {
+                    el.checked = false;
+                }
+            });
+        }
+
+        if (ya && tidak) {
+            ya.addEventListener('change', sinkron);
+            tidak.addEventListener('change', sinkron);
+            sinkron();
+        }
+    })();
 </script>

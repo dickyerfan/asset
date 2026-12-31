@@ -138,6 +138,12 @@ $tinggiUnit = max(220, count($d['per_unit']) * 30);
         <?= $this->session->flashdata('info'); ?>
         <?= $this->session->unset_userdata('info'); ?>
 
+        <?php if ($total === 0) : ?>
+            <div class="alert alert-info">
+                Belum ada risiko yang ditandai diproses. Tandai di <a href="<?= base_url('manrisk/register') ?>">Register</a> agar dashboard menampilkan data.
+            </div>
+        <?php endif; ?>
+
         <!-- ================= JUDUL + FILTER ================= -->
         <div class="card card-outline card-primary">
             <div class="card-header">

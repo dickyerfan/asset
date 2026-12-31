@@ -48,7 +48,7 @@ Tanpa nomor 1, risiko tidak punya arah. Tanpa nomor 2, penilaian tidak konsisten
 | 2 | Lingkup, konteks, dan kriteria | Objek, batas, konteks internal/eksternal, kriteria acuan | `manrisk/lingkup` |
 | 3 | Identifikasi risiko | Penyebab → peristiwa risiko → akibat → sasaran terdampak | `manrisk/register` |
 | 4 | Analisis risiko | Inherent L×D → kontrol yang ada → residual L×D | `manrisk/analisa` |
-| 5 | Evaluasi risiko | Bandingkan residual dengan appetite; Accept/Monitor/Treat/Escalate | `manrisk/evaluasi` |
+| 5 | Evaluasi risiko | Bandingkan residual dengan appetite; nilai ditetapkan Admin/Tim Satgas; Accept/Monitor/Treat/Escalate | `manrisk/evaluasi` |
 | 6 | Perlakuan risiko | AVOID/REDUCE/SHARE/ACCEPT, PIC, jadwal, biaya, indikator | `manrisk/perlakuan` |
 | 7 | Pemantauan dan peninjauan | Perubahan skor, efektivitas kontrol, reassess, KRI | `manrisk/monitoring` |
 | 8 | Pencatatan dan pelaporan | Laporan operasional, manajemen, Dewan Pengawas, tahunan | `manrisk/laporan` |
@@ -244,25 +244,40 @@ Dilakukan sekali di awal, ditinjau setiap tahun.
 - Uraikan kontrol yang sudah ada dan uji efektivitasnya.
 - Isi residual L × D.
 - Tetapkan Risk Owner.
+- Verifikasi: unit **mengajukan** inherent lalu residual; Administrator menyetujui/menolak. Unit dapat **menarik pengajuan** selama belum diputuskan.
 
 **Output:** nilai inherent, kontrol, residual, risk owner.
 
 ### Tahap 6 — Evaluasi risiko
 
-- Bandingkan residual dengan appetite/tolerance.
+- **Skor yang dievaluasi adalah residual** yang sudah disetujui; evaluasi tidak membuat
+  skor baru. Administrator/Tim Satgas menetapkan keputusan; UPK/PIC hanya melihat.
+- Bandingkan skor residual dengan appetite/tolerance.
 - Tetapkan keputusan: **Accept, Monitor, Treat, Escalate**.
-- Jika keputusan berbeda dari rekomendasi band, beri alasan dan tandai **Perlu Review**.
+- Level dan rekomendasi band (Accept/Monitor/Treat) dihitung dari **skor residual**.
+- Evaluasi baru aktif setelah residual **DISETUJUI** Administrator (gerbang Tahap 5).
+- Jika keputusan berbeda dari rekomendasi band, beri alasan dan tandai **Perlu Review**;
+  peninjauan override dilakukan **Administrator/Auditor**.
+- Keputusan **Escalate wajib** mencentang **Perlu Eskalasi** dan mengisi **Eskalasi ke**
+  (tidak dapat disimpan bila kosong).
 
-**Output:** keputusan evaluasi per risiko.
+**Output:** keputusan evaluasi per risiko (dibandingkan dari skor residual).
 
-### Tahap 7 — Perlakuan risiko
+### Tahap 7 - Perlakuan risiko
 
-- Pilih AVOID, REDUCE, SHARE, atau ACCEPT.
-- Tetapkan uraian tindakan, indikator keberhasilan, PIC, jadwal, dan biaya.
+- Pilih AVOID, REDUCE, SHARE, atau ACCEPT sesuai sifat risiko; **form tidak otomatis memilih REDUCE**.
+- ACCEPT tidak tersedia bila keputusan evaluasi **Treat/Escalate**.
+- Tetapkan alasan strategi, uraian tindakan, indikator keberhasilan, PIC, jadwal, dan biaya (anggaran opsional).
+- Rencana hanya dapat disimpan setelah risiko **dievaluasi**; data wajib lengkap sebelum diajukan.
+- Alur verifikasi: **DRAFT -> DIAJUKAN -> DISETUJUI/DITOLAK**. Hanya **Administrator/Tim Satgas** yang memutuskan; penolakan wajib catatan.
+- Pengajuan verifikasi adalah hak unit (risk owner). Administrator boleh membantu mengisi DRAFT dan, dalam kondisi darurat, mengajukan **atas nama unit** dengan catatan alasan wajib.
+- UPK/PIC dapat **menarik pengajuan** (DIAJUKAN -> DRAFT) selama Administrator belum memutuskan.
+- UPK/PIC hanya mengubah unitnya sendiri; Auditor/SPI, Keuangan, dan Publik hanya membaca.
+- Perubahan atas rencana yang sudah diajukan/disetujui kembali ke DRAFT dan harus diverifikasi ulang.
 - Masukkan kebutuhan anggaran ke RKAP.
 - Risiko tinggi menjadi prioritas Direksi.
 
-**Output:** rencana perlakuan dan kebutuhan anggaran.
+**Output:** rencana perlakuan yang lengkap dan sudah disetujui, serta kebutuhan anggaran.
 
 ### Tahap 8 — Pengesahan RKAP dan register
 
@@ -335,8 +350,8 @@ Keterangan: R = pelaksana, A = penanggung jawab akhir, C = dikonsultasikan, I = 
 4. **Komunikasi** — catat sesi dan hasil.
 5. **Register** — input risiko per unit.
 6. **Analisa** — inherent, kontrol, residual, risk owner.
-7. **Evaluasi** — keputusan; override masuk antrean review.
-8. **Perlakuan** — rencana, PIC, jadwal, biaya.
+7. **Evaluasi** — nilai & keputusan ditetapkan Admin/Tim Satgas; override masuk antrean review.
+8. **Perlakuan** - rencana, strategi, PIC, jadwal, biaya, lalu ajukan verifikasi Administrator.
 9. **Monitoring** — triwulanan; bisa sinkron ke residual.
 10. **Laporan** — susun, finalkan, sahkan.
 11. **Checklist dan Target** — pantau kelengkapan dan target tanggal.

@@ -63,11 +63,13 @@ class Model_mri_lingkup extends CI_Model
     // ---------------- mri_objektif ----------------
 
     /**
-     * @param int $tahun      filter tahun (opsional)
-     * @param int $id_lingkup filter ikat ke lingkup tertentu (opsional)
-     * @param string $status  filter status ('','SELESAI','BELUM')
+     * @param int      $tahun      filter tahun (opsional)
+     * @param int      $id_lingkup filter ikat ke lingkup tertentu (opsional)
+     * @param string   $status     filter status ('','SELESAI','BELUM')
+     * @param int|null $id_unit    batasi ke unit tertentu: id_bagian atau id_upk
+     *                             sama dengan unit ini (null = semua unit)
      */
-    public function getObjektif($tahun = null, $id_lingkup = null, $status = null)
+    public function getObjektif($tahun = null, $id_lingkup = null, $status = null, $id_unit = null)
     {
         $this->db->select('o.*, p.nama_proses, p.kode_proses, b.nama_bagian');
         $this->db->from('mri_objektif o');
@@ -81,6 +83,13 @@ class Model_mri_lingkup extends CI_Model
         }
         if ($status !== null && $status !== '') {
             $this->db->where('o.status_rekonsiliasi', $status);
+        }
+        if ($id_unit !== null) {
+            // UPK/PIC hanya melihat objektif milik unitnya sendiri.
+            $this->db->group_start();
+            $this->db->where('o.id_bagian', (int) $id_unit);
+            $this->db->or_where('o.id_upk', (int) $id_unit);
+            $this->db->group_end();
         }
         $this->db->order_by('o.id_bagian', 'ASC');
         $this->db->order_by('o.id_objektif', 'ASC');

@@ -62,12 +62,12 @@ $tanggungJawab = [
     'Memantau &amp; melaporkan perkembangan risiko',
 ];
 
-/** Jenis laporan sesuai materi §10.1. */
+/** Jenis laporan sesuai materi §10.1 — dipetakan ke aplikasi: 4 jenis existing per TW/tahun, padanan BPKP 07 + CRMO. */
 $jenisLaporan = [
-    ['Laporan Operasional', 'Mingguan / Bulanan', 'Update risiko harian / unit'],
-    ['Laporan Manajemen', 'Bulanan / Triwulan', 'Input keputusan Direksi'],
-    ['Laporan Dewan Pengawas', 'Triwulanan', 'Oversight dan challenge'],
-    ['Laporan Tahunan', 'Tahunan', 'Evaluasi kinerja Manajemen Risiko'],
+    ['Laporan Operasional (Profil Satuan Organisasi — CRMO; register & peta risiko unit — BPKP)', 'Per TW', 'Update risiko harian / unit; monitoring perlakuan unit'],
+    ['Laporan Manajemen (Profil Perusahaan & pelaksanaan MR — CRMO/BPKP semesteran setara TW2/TW4)', 'Per TW', 'Input keputusan Direksi'],
+    ['Laporan Dewan Pengawas (Profil Perusahaan untuk pengawasan — CRMO)', 'Per TW', 'Oversight dan challenge; monitoring perlakuan risiko'],
+    ['Laporan Tahunan (BPKP 07; kelengkapan akhir tahun CRMO)', 'Tahunan', 'Status profil risiko awal–akhir tahun, realisasi mitigasi, evaluasi kinerja MR'],
 ];
 
 /** Daftar isi. */
@@ -519,18 +519,42 @@ $petaPeran = [
                         <ol class="mb-3">
                             <li>Daftarkan risiko di <a href="<?= base_url('manrisk/register/form') ?>">Risk Register &rarr; Tambah</a>
                                 &mdash; peristiwa, penyebab, akibat, sasaran terpengaruh, serta tipe
-                                <em>Ancaman</em> / <em>Peluang</em>.
+                                <em>Ancaman</em> / <em>Peluang</em>. Isi juga <strong>skor inherent</strong>
+                                (Likelihood &times; Dampak sebelum kontrol); nilai &amp; level terisi otomatis.
                             </li>
-                            <li>Beri skor di <a href="<?= base_url('manrisk/analisa') ?>">Analisis</a>:
-                                Likelihood &amp; Consequence masing-masing untuk inherent dan residual.
-                                Nilai &amp; level terisi otomatis.</li>
+                            <li>Lengkapi <a href="<?= base_url('manrisk/analisa') ?>">Analisis</a>:
+                                pilih dulu pengendalian <strong>Ada / Tidak</strong>; bila <strong>Ada</strong>
+                                baru isi uraian pengendalian, lalu nilai efektivitasnya
+                                (<strong>TE</strong> tidak efektif &middot; <strong>KE</strong> kurang efektif &middot; <strong>E</strong> efektif)
+                                dan isi <strong>skor residual</strong>
+                                (Likelihood &times; Consequence sesudah kontrol). Skor inherent hanya baca
+                                dari Register (koreksi lewat Register). Setelah residual disimpan, ajukan
+                                verifikasi; Evaluasi baru dapat dilakukan setelah residual <strong>DISETUJUI</strong>
+                                Administrator. Daftar Analisa mengikuti format BPKP: Pengendalian yang Ada
+                                (uraian &middot; Desain A/T &middot; Efektivitas TE/KE/E), Inherent &amp; Residual
+                                masing-masing Skor&mdash;Level, dan Kendali hanya C/UC.</li>
                             <li>Simpan keputusan di <a href="<?= base_url('manrisk/evaluasi') ?>">Evaluasi</a>:
-                                <code>Accept</code>, <code>Monitor</code>, <code>Treat</code>, atau <code>Escalate</code>.
-                            </li>
-                            <li>Susun rencananya di <a href="<?= base_url('manrisk/perlakuan') ?>">Perlakuan</a>:
-                                treatment, PIC, jadwal, anggaran, dan status progres.</li>
-                            <li>Catat kemajuannya tiap triwulan di <a href="<?= base_url('manrisk/monitoring') ?>">Monitoring</a>.</li>
-                            <li>Rangkum menjadi <a href="<?= base_url('manrisk/laporan') ?>">Laporan</a>.</li>
+                                <code>Accept</code>, <code>Monitor</code>, <code>Treat</code>, atau <code>Escalate</code>
+                                atas skor residual (Lampiran 3.b; kolom Keputusan di kanan Pemilik Risiko;
+                                PR = prioritas dari urutan skor residual tertinggi). Tombol <strong>Detail</strong>
+                                selalu membuka halaman baca-saja terpisah dari <strong>Ubah</strong>.</li>
+                            <li>Susun rencananya di <a href="<?= base_url('manrisk/perlakuan') ?>">Perlakuan</a> (Lampiran 4):
+                                treatment, PIC, dan jadwal. Level Current adalah residual Analisa; Level Controlled
+                                adalah target residual (opsional, sepasang) dan Output/Hasil opsional dari form.
+                                Anggaran, status pelaksanaan/verifikasi, dan keputusan evaluasi hanya tampil di
+                                form/filter/rekap/<strong>Detail</strong> — tidak di daftar/PDF. Toolbar memiliki satu
+                                tombol <strong>Cetak</strong> (PDF Lampiran 4); tombol <strong>Detail</strong> menampilkan
+                                semua data termasuk anggaran.</li>
+                            <li>Catat kemajuannya tiap triwulan di <a href="<?= base_url('manrisk/monitoring') ?>">Monitoring</a>:
+                                daftar memakai peristiwa risiko, PR, Tren+Level, PIC, dan Jadwal. PDF memakai
+                                11 kolom (Lampiran 5) dengan dua tombol <strong>Cetak Triwulan</strong> dan
+                                <strong>Cetak Tahunan</strong> (Lampiran 5.a/5.b; kolom identik 11).</li>
+                            <li>Rangkum menjadi <a href="<?= base_url('manrisk/laporan') ?>">Laporan</a>: empat jenis
+                                existing (Operasional, Manajemen, Dewan Pengawas, Tahunan) dipetakan ke BPKP 07
+                                (register+peta, profil risiko &amp; pelaksanaan MR semesteran, tahunan) dan CRMO
+                                (Profil Satuan Organisasi, Profil Perusahaan, Monitoring Perlakuan Risiko per TW).
+                                Lampiran Monitoring menampilkan Skor Lama&rarr;Baru, Tren, Kontrol Efektif,
+                                Sebab Perubahan, dan Perlu Reassess.</li>
                         </ol>
 
                         <div class="table-responsive">
@@ -561,7 +585,9 @@ $petaPeran = [
                                     <tr>
                                         <td class="text-center">4</td>
                                         <td><strong>K, D, NILAI</strong></td>
-                                        <td>kolom L &amp; C pada Analisis (nilai terhitung otomatis)</td>
+                                        <td>skor <strong>inherent</strong> diisi di Risk Register;
+                                            skor <strong>residual</strong> diisi di Analisis
+                                            (nilai terhitung otomatis)</td>
                                     </tr>
                                     <tr>
                                         <td class="text-center">5</td>
@@ -872,8 +898,11 @@ $petaPeran = [
                             </dd>
 
                             <dt>Di mana skor inherent dan residual ditentukan?</dt>
-                            <dd class="mb-3">Pada <a href="<?= base_url('manrisk/analisa') ?>">Analisis</a>. Bukan di
-                                form Risk Register &mdash; isilah L &amp; C di sana, bukan angkanya di register.</dd>
+                            <dd class="mb-3"><strong>Inherent</strong> diisi pada form
+                                <a href="<?= base_url('manrisk/register/form') ?>">Risk Register &rarr; Tambah</a>
+                                (sebelum kontrol). <strong>Residual</strong> diisi pada
+                                <a href="<?= base_url('manrisk/analisa') ?>">Analisis</a> setelah kontrol
+                                dievaluasi. Register hanya menampilkan skor inherent.</dd>
 
                             <dt>Kenapa impor CSV menolak file saya?</dt>
                             <dd class="mb-3">Harus 18 kolom, pemisah titik-koma <code>;</code>, encoding UTF-8, dan
@@ -881,8 +910,10 @@ $petaPeran = [
                                 Lihat <a href="<?= base_url('manrisk/import') ?>">panduan format</a> pada halaman impor.</dd>
 
                             <dt>Bolehkah risiko saya tidak dianalisis?</dt>
-                            <dd class="mb-0">Boleh pada tahap identifikasi, tetapi dashboard menandainya sebagai
-                                <em>tanpa analisa</em> dan skornya kosong. Analisis wajib sebelum evaluasi dan perlakuan.
+                            <dd class="mb-0">Skor inherent wajib diisi saat risiko didaftarkan, tetapi analisis
+                                belum dianggap selesai bila <strong>residual</strong> masih kosong. Dashboard
+                                menandainya sebagai <em>belum dianalisis</em>. Analisis wajib sebelum evaluasi
+                                dan perlakuan.
                             </dd>
                         </dl>
                     </div>

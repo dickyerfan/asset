@@ -20,7 +20,7 @@ class Matrik extends MY_Controller
     public function index()
     {
         $tahun = $this->tahunAktif();
-        $f = [];
+        $f = ['diproses' => 1];
         if (!$this->aksesSemuaUnit()) {
             $f['id_upk'] = $this->unitPaksa();
         } elseif ($this->angka('id_upk')) {

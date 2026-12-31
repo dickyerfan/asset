@@ -10,6 +10,7 @@
 if (!isset($boleh_tulis)) {
     $boleh_tulis = false;
 }
+$bolehAdmin = !empty($boleh_admin);
 
 // Tombol Hapus hanya untuk dicky dengan bagian Administrator.
 // Login menyimpan nama pengguna pada key 'nama_pengguna' (lihat Auth.php).
@@ -81,6 +82,19 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
                             <?php $this->load->view('manrisk/_tahun_options', ['daftar_tahun' => $daftar_tahun, 'tahun' => $tahun]); ?>
                         </select>
                     </div>
+                    <?php if (!empty($akses_semua)) : ?>
+                        <div class="form-group mr-2 mb-2">
+                            <label for="f_upk" class="mr-2">Unit</label>
+                            <select name="id_upk" id="f_upk" class="form-control">
+                                <option value="">Semua</option>
+                                <?php foreach ($unit_list as $u) : ?>
+                                    <option value="<?= (int) $u->id_bagian ?>" <?= isset($filter['id_upk']) && (string) $filter['id_upk'] === (string) $u->id_bagian ? 'selected' : '' ?>>
+                                        <?= html_escape($u->nama_bagian) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
                     <div class="form-group mr-2 mb-2">
                         <label for="f_sts" class="mr-2">Rekonsiliasi</label>
                         <select name="status_rekonsiliasi" id="f_sts" class="form-control">
@@ -100,6 +114,16 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
                 <h4 class="mb-0"><?= strtoupper($title) ?> <?= $tahun ?></h4>
                 <small class="text-muted">
                     Objektif adalah acuan <em>"kenapa risiko ini penting"</em> (sebagai sasaran Perumdam).
+                    <?php if (!empty($akses_semua) && !empty($unit_nama)) : ?>
+                        <span class="badge badge-info ml-1" title="Filter unit aktif">
+                            <i class="fas fa-building"></i> <?= html_escape($unit_nama) ?>
+                        </span>
+                    <?php endif; ?>
+                    <?php if (empty($akses_semua)) : ?>
+                        <span class="badge badge-light border ml-1" title="Daftar dibatasi ke unit Anda">
+                            <i class="fas fa-user-tag"></i> Unit Anda
+                        </span>
+                    <?php endif; ?>
                 </small>
             </div>
             <div class="col-md-4 text-md-right">
@@ -162,8 +186,8 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
                             <tr>
                                 <td><small><strong><?= html_escape($o->nama_bagian ?: '—') ?></strong></small></td>
                                 <td><?= html_escape($o->indikator) ?></td>
-                                <td class="text-center"><?= $o->baseline_2026 !== null ? html_escape(rtrim(rtrim(number_format((float) $o->baseline_2026, 2, ',', '.'), '0'), '.')) : '—' ?></td>
-                                <td class="text-center"><strong><?= $o->nilai_rkap !== null ? html_escape(rtrim(rtrim(number_format((float) $o->nilai_rkap, 2, ',', '.'), '0'), '.')) : '—' ?></strong></td>
+                                <td class="text-center"><?= $o->baseline_2026 !== null ? html_escape(rtrim(rtrim(number_format((float) $o->baseline_2026, 2, ',', '.'), '0'), ',')) : '—' ?></td>
+                                <td class="text-center"><strong><?= $o->nilai_rkap !== null ? html_escape(rtrim(rtrim(number_format((float) $o->nilai_rkap, 2, ',', '.'), '0'), ',')) : '—' ?></strong></td>
                                 <td class="text-center"><small><?= html_escape($o->satuan ?: '-') ?></small></td>
                                 <td><small><?= html_escape($o->sumber_nilai ?: '-') ?></small></td>
                                 <td class="text-center">
@@ -181,10 +205,12 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
                                             // UPK hanya boleh mengubah objektif milik unitnya;
                                             // objektif tingkat organisasi (id_upk NULL) tetap Admin.
                                             $unitSaya = (int) ($filter['id_upk'] ?? 0);
-                                            $bolehUbahBaris = !empty($akses_semua)
-                                                || (int) $o->id_bagian === $unitSaya
-                                                || ($o->id_upk !== null
-                                                    && (int) $o->id_upk === $unitSaya);
+                                            $terkunciRekon = $o->status_rekonsiliasi === 'SELESAI' && !$bolehAdmin;
+                                            $bolehUbahBaris = (!$terkunciRekon)
+                                                && (!empty($akses_semua)
+                                                    || (int) $o->id_bagian === $unitSaya
+                                                    || ($o->id_upk !== null
+                                                        && (int) $o->id_upk === $unitSaya));
                                         ?>
                                     <td class="text-center">
                                         <div class="mb-1">
@@ -192,6 +218,10 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
                                                 <a href="<?= base_url('manrisk/objektif/ubah/' . (int) $o->id_objektif) ?>" class="btn btn-sm btn-outline-secondary">
                                                     <i class="fas fa-pen"></i> Ubah
                                                 </a>
+                                            <?php elseif ($terkunciRekon) : ?>
+                                                <span class="badge badge-dark" title="Sudah direkonsiliasi Administrator — terkunci">
+                                                    <i class="fas fa-lock"></i> Terkunci
+                                                </span>
                                             <?php endif; ?>
                                             <?php if ($isDickyAdmin) : ?>
                                                 <a href="<?= base_url('manrisk/objektif/hapus/' . (int) $o->id_objektif) ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Yakin menghapus objektif ini? Data tidak bisa dipulihkan.');">
@@ -199,9 +229,11 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
                                                 </a>
                                             <?php endif; ?>
                                         </div>
-                                        <button type="button" class="btn btn-sm btn-outline-primary" data-toggle="modal" data-target="#modalRekonsiliasi" data-id="<?= (int) $o->id_objektif ?>" data-indikator="<?= html_escape($o->indikator) ?>" data-status="<?= html_escape($o->status_rekonsiliasi) ?>" data-nilai="<?= $o->nilai_rkap !== null ? html_escape($o->nilai_rkap) : '' ?>">
-                                            <i class="fas fa-check"></i> Rekonsiliasi
-                                        </button>
+                                        <?php if ($bolehAdmin) : ?>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-toggle="modal" data-target="#modalRekonsiliasi" data-id="<?= (int) $o->id_objektif ?>" data-indikator="<?= html_escape($o->indikator) ?>" data-status="<?= html_escape($o->status_rekonsiliasi) ?>" data-nilai="<?= $o->nilai_rkap !== null ? html_escape($o->nilai_rkap) : '' ?>">
+                                                <i class="fas fa-check"></i> Rekonsiliasi
+                                            </button>
+                                        <?php endif; ?>
                                     </td>
                                 <?php endif; ?>
                             </tr>
@@ -214,7 +246,7 @@ $persen  = $total ? round($selesai * 100 / $total) : 0;
     </div>
 </section>
 
-<?php if ($boleh_tulis) : ?>
+<?php if ($bolehAdmin) : ?>
     <!-- ============== MODAL REKONSILIASI ============== -->
     <div class="modal fade" id="modalRekonsiliasi" tabindex="-1" role="dialog" aria-hidden="true">
         <div class="modal-dialog" role="document">

@@ -63,6 +63,8 @@ Dua berkas ini sudah terkonfigurasi benar — cukup diperiksa, **tidak perlu diu
    | 3 | `03_seed_objektif_2027.sql` | 1 lingkup + 28 objektif RKAP 2027 |
    | 4 | `04_seed_register_2027.sql` | 21 risiko + analisa/evaluasi/perlakuan |
    | 5 | `06_skala_3_level.sql` | skala evaluasi 3 level (Rendah/Sedang/Tinggi) |
+   | 6 | `19_skala_5_level.sql` | skala 5 level BPKP (Sangat Rendah/Rendah/Sedang/Tinggi/Sangat Tinggi) + hitung ulang level tersimpan |
+   | 7 | `20_target_perlakuan.sql` | output/hasil + target residual (L, D, nilai, level) pada rencana perlakuan |
 
 > **Database lama yang masih memiliki modul KRI:** jalankan sekali
 > `application/sql/manrisk/10_drop_kri.sql` untuk menghapus tabel `mri_kri`
@@ -395,6 +397,11 @@ di daftar analisa terisi.
 > **Yang dipelajari:** *Inherent* = skor **tanpa** kontrol, *Residual* = skor
 > **setelah** kontrol. Selisih keduanya = manfaat pengendalian.
 
+> **Verifikasi:** identifikasi+inherent dan kontrol+residual diajukan oleh **unit**,
+> lalu disetujui/ditolak **Administrator**. Unit dapat **Tarik Pengajuan**
+> (`DIAJUKAN` → `DRAFT`) selama Administrator belum memutuskan. Administrator
+> tidak menekan **Ajukan** — perannya memverifikasi.
+
 ---
 
 ## TAHAP 5 — Evaluasi Risiko (keputusan)
@@ -406,11 +413,11 @@ di daftar analisa terisi.
 
 | Field | Isi contoh |
 |---|---|
-| **Nilai Evaluasi** | terisi otomatis dari skor residual — **tidak bisa diubah** |
+| **Skor Residual** | `6` — read-only, diambil dari Analisa (tidak ada nilai evaluasi baru) |
 | **Keputusan** ★ | `Treat` (contoh override band) — pilihan: `Accept` · `Monitor` · `Treat` · `Escalate` |
 | **Triwulan** ★ | `1` |
 | Tanggal | tanggal hari ini |
-| Kriteria Rujukan | `Residual 6 (Rendah)` — diisi otomatis |
+| Kriteria Rujukan | `Residual 6 (Rendah)` — pembanding otomatis |
 | **Alasan / Dasar Penilaian** ★ | `Skor residual 6 masuk band Rendah, namun suplai air adalah layanan inti sehingga diputuskan untuk ditangani.` |
 | ☑ Perlu eskalasi | centang bila perlu → muncul field **Eskalasi ke** |
 | Eskalasi ke | `Direksi` |
@@ -440,7 +447,10 @@ di daftar analisa terisi.
 **Tombol:** ikon pensil pada baris `IJT-OPR-99`
 (rute: `manrisk/perlakuan/form/{id}`)
 
-**3 field wajib:**
+> Rencana hanya bisa disimpan setelah risiko **dievaluasi**. Form tidak lagi
+> otomatis memilih `REDUCE` — pilih strategi sesuai sifat risiko.
+
+**Field wajib (★):**
 
 | Field | Isi contoh |
 |---|---|
@@ -448,21 +458,45 @@ di daftar analisa terisi.
 | | `AVOID` — menghindari, tidak melakukan kegiatan |
 | | `REDUCE` — mengurangi kemungkinan/dampak |
 | | `SHARE` — berbagi (asuransi, kontrak) |
-| | `ACCEPT` — menerima dengan pemantauan |
-| **Alasan Pemilihan Strategi** | `Risiko inti layanan, tidak bisa dihindari sehingga dikurangi lewat kesiapan genset.` |
+| | `ACCEPT` — menerima dengan pemantauan (tidak tersedia bila keputusan evaluasi Treat/Escalate) |
+| **Alasan Pemilihan Strategi** ★ | `Risiko inti layanan, tidak bisa dihindari sehingga dikurangi lewat kesiapan genset.` |
 | **Uraian Tindakan** ★ | `Uji coba genset bulanan, sediakan kontrak servis, siapkan prosedur load shedding` |
-| Indikator Keberhasilan | `0 kali pemadaman suplai > 30 menit per triwulan` |
-| Sumber Daya | `Teknisi listrik, anggaran servis` |
-| Anggaran Biaya (Rp) | `25000000` (format Indonesia: `25.000.000` juga diterima) |
-| Jadwal Mulai | `2027-01-05` |
-| Jadwal Selesai | `2027-03-31` |
-| PIC | pilih salah satu dari 11 PIC |
-| **Status Pelaksanaan** ★ | `Rencana` |
+| **Indikator Keberhasilan** ★ | `0 kali pemadaman suplai > 30 menit per triwulan` |
+| Output / Hasil | `Genset siap pakai; pemadaman suplai turun menjadi maksimal 1 kali per triwulan` (opsional, Formulir 4 BPKP) |
+| Target Residual | L `2` × D `3` = `6` → **Rendah** (opsional; nilai & level dihitung otomatis) |
+| Sumber Daya | `Teknisi listrik, anggaran servis` (opsional) |
+| Anggaran Biaya (Rp) | `25000000` (format Indonesia: `25.000.000` juga diterima; opsional) |
+| **Jadwal Mulai** ★ | `2027-01-05` |
+| **Jadwal Selesai** ★ | `2027-03-31` (tidak boleh mendahului tanggal mulai) |
+| **PIC** ★ | pilih salah satu dari 11 PIC |
+| **Status Pelaksanaan** ★ | `BELUM` → `DALAM_PROSES` → `SELESAI` |
 
-**Simpan.**
+**Simpan** → status rencana menjadi **DRAFT**.
+
+**Ajukan verifikasi** → status **DIAJUKAN**; selama menunggu, rencana tidak dapat diubah.
+**Administrator/Tim Satgas** memutuskan **DISETUJUI** atau **DITOLAK** (penolakan wajib catatan).
+Perubahan atas rencana yang sudah diajukan/disetujui kembali ke **DRAFT** dan harus diverifikasi ulang.
+Unit dapat menekan **Tarik Pengajuan** (`DIAJUKAN` → `DRAFT`) selama Administrator belum memutuskan.
+
+> **Bantuan Administrator:** Admin boleh membantu menyimpan **DRAFT** bila UPK/PIC
+> kesulitan; DRAFT itu ditandai **“Disiapkan Administrator”**. Pengajuan normal
+> tetap oleh unit. **Jalur darurat** “Ajukan atas nama unit” mewajibkan catatan
+> alasan dan tercatat di audit (`diajukan_by`, `catatan_pengajuan`).
+
+> **Hak akses:** UPK/PIC hanya mengubah unitnya sendiri; Auditor/SPI, Keuangan,
+> dan Publik hanya membaca. Saat periode **Penanganan Risiko** dikunci, form
+> tampil baca-saja.
+
+> **Tampilan daftar:** risiko yang sudah dievaluasi tetapi belum dibuatkan
+> rencana muncul sebagai baris **“Belum ada rencana”** di dalam tabel (bukan
+> panel di luar tabel). Filter **Verifikasi → Belum ada rencana** menampilkan
+> hanya baris itu. Administrator membuka antrean lewat tombol **Antrean
+> Verifikasi** di halaman Perlakuan, lalu **Kembali ke Perlakuan** untuk daftar penuh.
+> Aksi mengikuti status: **DRAFT** = “Menunggu pengajuan unit”; **DIAJUKAN** =
+> tombol **Verifikasi** dan **Setujui**; **DISETUJUI** = **Buka**.
 
 > **Yang dipelajari:** ini **rencana kerja** risiko — siapa, kapan, berapa biaya,
-> indikator keberhasilannya bagaimana.
+> indikator keberhasilannya bagaimana, dan siapa yang menyetujuinya.
 
 ---
 
@@ -518,6 +552,10 @@ risiko unitnya sendiri.
 | Sebab Perubahan | `Tambahan beban baru di jaringan` |
 
 **Simpan** → **Dashboard MR** angka tahap 7 naik dari `0` jadi `1`.
+Status pelaksanaan perlakuan juga ikut diperbarui dari pilihan
+**Status Pelaksanaan Perlakuan** di form ini. Status **verifikasi** rencana
+tidak dibatalkan oleh monitoring; bila reassess dicentang, tindak lanjuti
+dengan memperbarui Analisa/Evaluasi dan ajukan ulang perubahan rencana.
 
 > **Yang dipelajari:** monitoring adalah *mengulang* analisa secara berkala —
 > apakah kontrol masih efektif, apakah skor berubah.

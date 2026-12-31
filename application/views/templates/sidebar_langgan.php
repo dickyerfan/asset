@@ -290,6 +290,71 @@
                         </li>
                     </ul>
                 </li>
+                <li class="nav-item has-treeview">
+                    <a href="#" class="nav-link">
+                        <i class="nav-icon fas fa-chart-bar"></i>
+                        <p>
+                            Evaluasi UPK
+                            <i class="right fas fa-angle-left"></i>
+                        </p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/dashboard') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Dashboard Kinerja</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/perkembangan') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Perkembangan UPK</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/perbandingan_bulanan') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Perbandingan Bulanan</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/evaluasi') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Hasil Evaluasi UPK</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/review') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Review &amp; Persetujuan</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/laporan/bulanan') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Laporan Bulanan</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/laporan/perbandingan') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Perbandingan UPK</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/laporan/kumulatif') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Laporan Kumulatif</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/master/raport') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Raport Pengisian UPK</p>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
                 <li class="nav-item">
                     <a href="<?= base_url('arsip') ?>" class="nav-link">
                         <i class="nav-icon fas fa-archive"></i>

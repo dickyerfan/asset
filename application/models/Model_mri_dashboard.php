@@ -43,14 +43,14 @@ class Model_mri_dashboard extends CI_Model
         }
         $tanpaAnalisa = 0;
         foreach ($daftar as $r) {
-            if ($r->level_inherent === null) {
-                $tanpaAnalisa++;
-                continue;
-            }
-            if (isset($inherent[$r->level_inherent])) {
+            // Inherent tetap dihitung untuk sebaran awal, walaupun analisa
+            // belum lengkap. "Belum dianalisis" ditentukan oleh residual.
+            if ($r->level_inherent !== null && isset($inherent[$r->level_inherent])) {
                 $inherent[$r->level_inherent]++;
             }
-            if ($r->level_residual !== null && isset($residual[$r->level_residual])) {
+            if ($r->level_residual === null) {
+                $tanpaAnalisa++;
+            } elseif (isset($residual[$r->level_residual])) {
                 $residual[$r->level_residual]++;
             }
         }
@@ -111,6 +111,7 @@ class Model_mri_dashboard extends CI_Model
         $this->db->from('mri_perlakuan p');
         $this->db->join('mri_register r', 'r.id_register = p.id_register', 'left');
         $this->db->where('r.tahun', $tahun);
+        $this->db->where('r.diproses', 1);
         if (!empty($f['id_upk'])) {
             $this->db->where('r.id_upk', $f['id_upk']);
         }
@@ -125,6 +126,7 @@ class Model_mri_dashboard extends CI_Model
         $this->db->from('mri_evaluasi e');
         $this->db->join('mri_register r', 'r.id_register = e.id_register', 'left');
         $this->db->where('r.tahun', $tahun);
+        $this->db->where('r.diproses', 1);
         if (!empty($f['id_upk'])) {
             $this->db->where('r.id_upk', $f['id_upk']);
         }
@@ -147,6 +149,7 @@ class Model_mri_dashboard extends CI_Model
         $this->db->from('mri_monitoring m');
         $this->db->join('mri_register r', 'r.id_register = m.id_register');
         $this->db->where('r.tahun', $tahun);
+        $this->db->where('r.diproses', 1);
         if (!empty($f['id_upk'])) {
             $this->db->where('r.id_upk', $f['id_upk']);
         }
@@ -170,6 +173,7 @@ class Model_mri_dashboard extends CI_Model
             ->join('mri_register r', 'r.id_register = e.id_register', 'left')
             ->join('mri_analisa a', 'a.id_register = e.id_register', 'left')
             ->where('r.tahun', $tahun)
+            ->where('r.diproses', 1)
             ->where('e.perlu_eskalasi', 1);
         if (!empty($f['id_upk'])) {
             $this->db->where('r.id_upk', $f['id_upk']);
@@ -294,6 +298,7 @@ class Model_mri_dashboard extends CI_Model
 
         // penyebut bersama: total risiko tahun ini
         $this->db->where('tahun', $tahun);
+        $this->db->where('diproses', 1);
         $totalRisiko = (int) $this->db->count_all_results('mri_register');
 
         $x = []; // numerator (yang sudah terpenuhi)
@@ -322,11 +327,13 @@ class Model_mri_dashboard extends CI_Model
         $x[3] = $totalRisiko;
         $y[3] = max(1, $totalRisiko);
 
-        // 4 — risiko yang sudah mempunyai skor inherent
+        // 4 — risiko yang sudah dianalisis lengkap DAN residualnya terverifikasi
         $this->db->from('mri_analisa a');
         $this->db->join('mri_register r', 'r.id_register = a.id_register');
         $this->db->where('r.tahun', $tahun);
-        $this->db->where('a.nilai_inherent IS NOT NULL', null, false);
+        $this->db->where('r.diproses', 1);
+        $this->db->where('a.nilai_residual IS NOT NULL', null, false);
+        $this->db->where('a.status_residual', 'DISETUJUI');
         $x[4] = (int) $this->db->count_all_results();
         $y[4] = max(1, $totalRisiko);
 
@@ -334,6 +341,7 @@ class Model_mri_dashboard extends CI_Model
         $this->db->from('mri_evaluasi e');
         $this->db->join('mri_register r', 'r.id_register = e.id_register');
         $this->db->where('r.tahun', $tahun);
+        $this->db->where('r.diproses', 1);
         $x[5] = (int) $this->db->count_all_results();
         $y[5] = max(1, $totalRisiko);
 
@@ -341,10 +349,12 @@ class Model_mri_dashboard extends CI_Model
         $this->db->from('mri_perlakuan p');
         $this->db->join('mri_register r', 'r.id_register = p.id_register');
         $this->db->where('r.tahun', $tahun);
+        $this->db->where('r.diproses', 1);
         $x[6] = (int) $this->db->count_all_results();
         $this->db->from('mri_evaluasi e');
         $this->db->join('mri_register r', 'r.id_register = e.id_register');
         $this->db->where('r.tahun', $tahun);
+        $this->db->where('r.diproses', 1);
         $y[6] = max(1, (int) $this->db->count_all_results());
 
         // 7 — risiko yang punya minimal satu catatan monitoring
@@ -352,6 +362,7 @@ class Model_mri_dashboard extends CI_Model
         $this->db->from('mri_monitoring m');
         $this->db->join('mri_register r', 'r.id_register = m.id_register');
         $this->db->where('r.tahun', $tahun);
+        $this->db->where('r.diproses', 1);
         $x[7] = (int) $this->db->get()->row()->jml;
         $y[7] = max(1, $totalRisiko);
 

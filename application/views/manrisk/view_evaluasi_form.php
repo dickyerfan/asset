@@ -1,11 +1,16 @@
 <?php
 
 /**
- * Formulir evaluasi risiko (ISO 31000 Klausa 6.4.4 / QRMO slide 39).
- * Guardrail: nilai evaluasi DIKUNCI ke skor residual — bukan input bebas.
+ * Formulir evaluasi risiko (ISO 31000 Klausa 6.6 / QRMO slide 39).
+ * Evaluasi tidak membuat skor baru: skor residual hasil Analisa dibandingkan
+ * dengan kriteria/ambang (band), lalu Administrator/Tim Satgas menetapkan
+ * keputusan Accept/Monitor/Treat/Escalate.
  */
 $e = $evaluasi;
 $isEdit = $e !== null;
+$bolehEdit = !empty($boleh_edit);
+$terbuka = !empty($terbuka);
+$bolehEvaluasi = !empty($boleh_evaluasi);
 
 $warna = [];
 foreach ($tingkat as $t) {
@@ -26,13 +31,9 @@ $val = function ($k, $default = '') use ($e) {
     return set_value($k, $default);
 };
 
-$katJson = [];
-foreach ($tingkat as $t) {
-    $katJson[] = ['nama' => $t->nama_tingkat, 'min' => (int) $t->skor_min, 'max' => (int) $t->skor_max, 'warna' => $t->warna];
-}
-
-// Nilai evaluasi selalu = residual (QRMO slide 39).
+// Skor yang dievaluasi = residual yang sudah disetujui (read-only).
 $nilaiResidual = (int) $analisa->nilai_residual;
+$levelResidual = !empty($level_residual) ? $level_residual : $analisa->level_residual;
 $defaultKeputusan = $band ?: 'Monitor';
 
 /**
@@ -70,7 +71,24 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
                 </a> -->
             </div>
 
-            <?= form_open('manrisk/evaluasi/form/' . $risiko->id_register) ?>
+            <?= $bolehEdit ? form_open('manrisk/evaluasi/form/' . $risiko->id_register) : '<div>' ?>
+
+            <?php if (!$bolehEdit) : ?>
+                <div class="card-body pb-0">
+                    <div class="border rounded bg-light p-2 small">
+                        <i class="fas fa-<?= (!$bolehEvaluasi ? 'eye' : 'lock') ?>"></i>
+                        <?php if (!$bolehEvaluasi) : ?>
+                            <strong>Mode baca.</strong> Keputusan evaluasi hanya ditetapkan
+                            Administrator/Tim Satgas. Role Anda hanya dapat melihat.
+                        <?php elseif (!$terbuka) : ?>
+                            <strong>Periode evaluasi terkunci.</strong> Buka kunci <em>Analisa Risiko</em>
+                            di menu Pengaturan bila evaluasi perlu diubah.
+                        <?php else : ?>
+                            <strong>Mode baca.</strong> Evaluasi tidak dapat diubah saat ini.
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <?php if (validation_errors()) : ?>
                 <!-- Tanpa kelas .alert: templates/footer.php menghapus .alert otomatis
@@ -81,6 +99,8 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
             <?php endif; ?>
 
             <div class="card-body">
+
+                <fieldset <?= $bolehEdit ? '' : 'disabled' ?>>
 
                 <!-- ============ KONTEKS RISIKO ============
                      Tanpa kelas .alert: templates/footer.php menghapus .alert otomatis.
@@ -136,7 +156,7 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
                     </div>
                     <div class="col-md-4">
                         <div class="border border-success rounded p-3 h-100 bg-light">
-                            <h6 class="text-success"><i class="fas fa-lock"></i> Residual Risk (dasar evaluasi)</h6>
+                            <h6 class="text-success"><i class="fas fa-calculator"></i> Residual Risk (pembanding)</h6>
                             <h2 class="mb-1">
                                 <?= (int) $analisa->residual_l ?> &times; <?= (int) $analisa->residual_d ?>
                                 = <strong><?= $nilaiResidual ?></strong>
@@ -145,26 +165,29 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
                                 <?= html_escape($analisa->level_residual) ?>
                             </span>
                             <p class="mb-0 mt-2 small text-muted">
-                                Nilai evaluasi <strong>dikunci</strong> ke skor residual sesuai QRMO slide 39.
+                                Skor ini menjadi dasar evaluasi. Tidak ada nilai evaluasi baru &mdash;
+                                residual dibandingkan dengan <strong>kriteria/ambang</strong> di samping.
                             </p>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="border rounded p-3 h-100">
                             <h6 class="text-muted">Rekomendasi Band (aksi bawaan)</h6>
-                            <?php if ($band) : ?>
-                                <h2 class="mb-1">
-                                    <span class="badge badge-<?= isset($warnaKeputusan[$band]) ? $warnaKeputusan[$band] : 'secondary' ?> px-3 py-2">
-                                        <?= html_escape($band) ?>
-                                    </span>
-                                </h2>
-                                <p class="mb-0 small text-muted">
-                                    Rekomendasi otomatis dari skala aktif (<?= html_escape($skala_teks) ?>).
-                                    Keputusan berbeda dari band akan ditandai <strong>Perlu Review</strong>.
-                                </p>
-                            <?php else : ?>
-                                <p class="text-muted mb-0">Band tidak dapat ditentukan — periksa skala di Pengaturan.</p>
-                            <?php endif; ?>
+                            <div id="band_rekomendasi">
+                                <?php if ($band) : ?>
+                                    <h2 class="mb-1">
+                                        <span class="badge badge-<?= isset($warnaKeputusan[$band]) ? $warnaKeputusan[$band] : 'secondary' ?> px-3 py-2">
+                                            <?= html_escape($band) ?>
+                                        </span>
+                                    </h2>
+                                    <p class="mb-0 small text-muted">
+                                        Rekomendasi otomatis dari skala aktif (<?= html_escape($skala_teks) ?>).
+                                        Keputusan berbeda dari band akan ditandai <strong>Perlu Review</strong>.
+                                    </p>
+                                <?php else : ?>
+                                    <p class="text-muted mb-0">Band tidak dapat ditentukan — periksa skala di Pengaturan.</p>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -242,11 +265,14 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
 
                 <div class="form-row">
                     <div class="form-group col-md-3">
-                        <label for="nilai_evaluasi">Nilai Evaluasi (Residual)</label>
-                        <!-- Dikunci: server selalu memakai nilai_residual; kolom ini hanya tampilan. -->
-                        <input type="number" name="nilai_evaluasi" id="nilai_evaluasi" class="form-control" value="<?= $nilaiResidual ?>" readonly tabindex="-1" style="background:#e9ecef;">
-                        <div id="badge_eval" class="mt-2"></div>
-                        <small class="text-muted"><i class="fas fa-lock"></i> Tidak dapat diubah</small>
+                        <label>Skor Residual (dasar evaluasi)</label>
+                        <div class="border rounded bg-light px-2 py-1 d-flex align-items-center" style="min-height:38px;">
+                            <strong class="h5 mb-0 mr-2"><?= $nilaiResidual ?></strong>
+                            <span class="badge" style="background-color:<?= isset($warna[$levelResidual]) ? $warna[$levelResidual] : '#6c757d' ?>;color:#fff">
+                                <?= html_escape($levelResidual ?: '-') ?>
+                            </span>
+                        </div>
+                        <small class="text-muted"><i class="fas fa-lock"></i> Dari Analisa; tidak dapat diubah di sini.</small>
                     </div>
 
                     <div class="form-group col-md-3">
@@ -276,8 +302,8 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
 
                     <div class="form-group col-md-2">
                         <label>Kriteria Rujukan</label>
-                        <input type="text" class="form-control" readonly tabindex="-1" style="background:#e9ecef;" value="Residual <?= $nilaiResidual ?> (<?= html_escape($analisa->level_residual) ?>)">
-                        <small class="text-muted">Diisi otomatis</small>
+                        <input type="text" class="form-control" readonly tabindex="-1" style="background:#e9ecef;" value="Residual <?= $nilaiResidual ?> (<?= html_escape($levelResidual) ?>) &rarr; <?= html_escape($band ?: '-') ?>">
+                        <small class="text-muted">Dibandingkan dengan kriteria/ambang</small>
                     </div>
                 </div>
 
@@ -339,16 +365,18 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
                         <strong>Rekomendasi band hanyalah saran otomatis</strong> dari skor residual
                         (skala aktif: <?= html_escape($skala_teks) ?>). Anda boleh memilih berbeda,
                         tetapi keputusan yang berbeda dari band akan ditandai
-                        <span class="badge badge-warning">Perlu Review</span> dan harus ditinjau
-                        lewat tombol <strong>Review</strong> di daftar Evaluasi.
+                        <span class="badge badge-warning">Perlu Review</span> dan ditinjau oleh
+                        <strong>Administrator/Auditor</strong> lewat tombol <strong>Review</strong>
+                        di daftar Evaluasi.
                     </p>
                     <p class="small mb-0">
                         <strong>Alasan / Dasar Penilaian wajib diisi.</strong> Tuliskan alasan singkat
                         yang bisa dipertanggungjawabkan, misalnya:
                         <em>&ldquo;Skor 18 melebihi appetite 15 dan menyangkut 25 sumur bor, sehingga perlu
                             penggantian pompa bertahap.&rdquo;</em>
-                        Keputusan <code>Escalate</code> tanpa mencentang <strong>Perlu Eskalasi</strong>
-                        tidak akan muncul di kartu dashboard.
+                        Keputusan <code>Escalate</code> <strong>wajib</strong> mencentang
+                        <strong>Perlu Eskalasi</strong> dan mengisi <strong>Eskalasi ke</strong>;
+                        tanpa itu evaluasi tidak dapat disimpan.
                     </p>
                 </details>
 
@@ -367,6 +395,7 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
                     <div class="form-group col-md-9">
                         <label for="eskalasi_ke">Eskalasi ke (unit / pejabat)</label>
                         <input type="text" name="eskalasi_ke" id="eskalasi_ke" class="form-control" placeholder="mis. Direksi, Komite Audit, Manajer UPK" value="<?= html_escape($val('eskalasi_ke')) ?>">
+                        <small id="hint_eskalasi" class="text-muted">Wajib diisi bila Keputusan = Escalate.</small>
                     </div>
                 </div>
 
@@ -398,7 +427,7 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
                                 <?php foreach ($riwayat as $h) : ?>
                                     <li>
                                         TW<?= (int) $h->triwulan ?> &middot; <?= html_escape($h->tanggal_evaluasi) ?>
-                                        &middot; skor <?= (int) $h->nilai_evaluasi ?>
+                                        &middot; residual <?= (int) $h->nilai_evaluasi ?>
                                         &middot; <span class="badge badge-<?= isset($warnaKeputusan[$h->keputusan]) ? $warnaKeputusan[$h->keputusan] : 'secondary' ?>"><?= html_escape($h->keputusan) ?></span>
                                         &middot; oleh <?= html_escape($h->oleh) ?>
                                     </li>
@@ -408,19 +437,23 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
                     </div>
                 </div>
 
+                </fieldset>
+
             </div>
 
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Evaluasi</button>
+                <?php if ($bolehEdit) : ?>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Evaluasi</button>
+                <?php endif; ?>
                 <a href="<?= base_url('manrisk/evaluasi') ?>" class="btn btn-outline-secondary">
-                    <i class="fas fa-times"></i> Batal
+                    <i class="fas fa-<?= $bolehEdit ? 'times' : 'arrow-left' ?>"></i> <?= $bolehEdit ? 'Batal' : 'Kembali' ?>
                 </a>
                 <!-- <a href="<?= base_url('manrisk/register/detail/' . $risiko->id_register) ?>" class="btn btn-outline-secondary">
                     <i class="fas fa-times"></i> Batal
                 </a> -->
             </div>
 
-            <?= form_close() ?>
+            <?= $bolehEdit ? form_close() : '</div>' ?>
         </div>
 
     </div>
@@ -428,32 +461,14 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
 </div>
 
 <script>
-    var KAT = <?= json_encode($katJson, JSON_UNESCAPED_UNICODE) ?>;
     var BAND = <?= json_encode($band) ?>;
-    var KEPUTUSAN_OPTIONS = ['Accept', 'Monitor', 'Treat', 'Escalate'];
-
-    function gambarBadge() {
-        var v = parseInt(document.getElementById('nilai_evaluasi').value, 10);
-        var el = document.getElementById('badge_eval');
-        if (!v || v < 1) {
-            el.innerHTML = '';
-            return;
-        }
-        for (var i = 0; i < KAT.length; i++) {
-            if (v >= KAT[i].min && v <= KAT[i].max) {
-                el.innerHTML = '<span class="badge badge-pill px-3 py-1" style="background-color:' +
-                    KAT[i].warna + ';color:#fff">' + KAT[i].nama + ' (' + KAT[i].min + '-' + KAT[i].max + ')</span>';
-                return;
-            }
-        }
-        el.innerHTML = '';
-    }
 
     function gambarHintBand() {
         var sel = document.getElementById('keputusan');
         var el = document.getElementById('band_hint');
-        if (!BAND || !el) {
-            if (el) el.innerHTML = '';
+        if (!el || !sel) return;
+        if (!BAND) {
+            el.innerHTML = '<small class="text-muted">Band belum dapat ditentukan.</small>';
             return;
         }
         if (sel.value !== BAND) {
@@ -464,9 +479,28 @@ $statusRisiko = !empty($risiko->status_risiko) ? $risiko->status_risiko : 'AKTIF
         }
     }
 
-    gambarBadge();
     gambarHintBand();
-    document.getElementById('keputusan').addEventListener('change', gambarHintBand);
+    var kep = document.getElementById('keputusan');
+    if (kep) kep.addEventListener('change', gambarHintBand);
+
+    /* Petunjuk eskalasi: Keputusan Escalate wajib mencentang Perlu Eskalasi
+       dan mengisi tujuan eskalasi (divalidasi juga di server). */
+    (function() {
+        var kep = document.getElementById('keputusan');
+        var hint = document.getElementById('hint_eskalasi');
+        if (!kep || !hint) return;
+
+        function sinkronEskalasi() {
+            var wajib = kep.value === 'Escalate';
+            hint.className = wajib ? 'text-danger font-weight-bold' : 'text-muted';
+            hint.textContent = wajib
+                ? 'Wajib: centang Perlu Eskalasi dan isi tujuan eskalasi.'
+                : 'Wajib diisi bila Keputusan = Escalate.';
+        }
+
+        kep.addEventListener('change', sinkronEskalasi);
+        sinkronEskalasi();
+    })();
 
     /* Tombol "Lihat tabel" pada Risk Appetite Kategori.
        Status terakhir diingat di localStorage supaya tabel tidak menutup sendiri. */

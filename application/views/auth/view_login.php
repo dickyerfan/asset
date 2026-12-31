@@ -201,7 +201,7 @@
         .tagline {
             position: relative;
             margin: 24px 0 26px;
-            max-width: 44ch;
+            max-width: 90ch;
             font-size: .82rem;
             font-weight: 300;
             line-height: 1.7;
@@ -720,7 +720,7 @@
                 </div>
             </div>
 
-            <p class="tagline">Platform terintegrasi untuk mengelola kinerja UPK, Manajemen Risiko, dan arsip perusahaan dalam satu tempat.</p>
+            <p class="tagline">Platform terintegrasi untuk mengelola Kinerja UPK, Manajemen Risiko, Arsip dan Asset/Penyusutan Perumdam dalam satu tempat.</p>
 
             <div class="module-list">
 
@@ -728,14 +728,7 @@
                     <span class="module-icon"><i class="fas fa-shield-alt"></i></span>
                     <div>
                         <h3>Manajemen Risiko (MR)</h3>
-                        <p>Identifikasi, analisis, dan mitigasi risiko perusahaan.</p>
-                    </div>
-                </div>
-                <div class="module-item">
-                    <span class="module-icon"><i class="fas fa-folder-open"></i></span>
-                    <div>
-                        <h3>Ruang Arsip</h3>
-                        <p>Menyimpan dan mengelola dokumen/Arsip secara terpusat dan aman.</p>
+                        <p>Identifikasi, analisis, dan mitigasi risiko Perumdam.</p>
                     </div>
                 </div>
                 <div class="module-item">
@@ -746,10 +739,17 @@
                     </div>
                 </div>
                 <div class="module-item">
+                    <span class="module-icon"><i class="fas fa-folder-open"></i></span>
+                    <div>
+                        <h3>Ruang Arsip</h3>
+                        <p>Menyimpan dan mengelola dokumen/Arsip secara terpusat dan aman.</p>
+                    </div>
+                </div>
+                <div class="module-item">
                     <span class="module-icon"><i class="fas fa-dollar-sign"></i></span>
                     <div>
-                        <h3>Laporan Keuangan</h3>
-                        <p>Menyajikan informasi data keuangan perusahaan.</p>
+                        <h3>Asset/Penyusutan</h3>
+                        <p>Menyajikan informasi Asset/Penyusutan Perumdam</p>
                     </div>
                 </div>
             </div>

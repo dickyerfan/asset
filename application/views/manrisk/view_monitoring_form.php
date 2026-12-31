@@ -7,6 +7,23 @@
  */
 $m = $catatan;
 $isEdit = $m !== null;
+$bolehTulis = !empty($boleh_tulis);
+$bolehIsi = !empty($boleh_isi);
+$terbuka = !empty($terbuka);
+$perlakuanRow = isset($perlakuan) ? $perlakuan : null;
+$statusLaksanaList = isset($status_laksana_list)
+    ? $status_laksana_list : ['BELUM', 'DALAM_PROSES', 'SELESAI'];
+$statusLaksanaAwal = $perlakuanRow && !empty($perlakuanRow->status_laksana)
+    ? $perlakuanRow->status_laksana : 'BELUM';
+
+$alasanBaca = '';
+if (!$bolehTulis) {
+    if (!$bolehIsi) {
+        $alasanBaca = 'Role Anda hanya dapat melihat catatan monitoring.';
+    } elseif (!$terbuka) {
+        $alasanBaca = 'Periode monitoring sedang dikunci. Buka kunci pada Pengaturan untuk mengubah catatan.';
+    }
+}
 
 $val = function ($k, $default = '') use ($m) {
     if ($m && isset($m->{$k}) && $m->{$k} !== null) {
@@ -52,12 +69,21 @@ $val = function ($k, $default = '') use ($m) {
 
             <div class="card-body">
 
+                <?php if (!$bolehTulis) : ?>
+                    <div class="border border-secondary rounded bg-white p-2 mb-3 small">
+                        <i class="fas fa-lock text-secondary"></i>
+                        <strong>Mode baca.</strong> <?= html_escape($alasanBaca) ?>
+                    </div>
+                <?php endif; ?>
+
+                <fieldset <?= !$bolehTulis ? 'disabled' : '' ?>>
+
                 <!-- ============ KONTEKS ============
                      Tanpa kelas .alert: templates/footer.php menghapus .alert otomatis. -->
                 <div class="border rounded bg-light p-3 mb-3">
                     <div class="row">
                         <div class="col-md-3"><strong>Kode</strong><br><?= html_escape($risiko->kode_risiko) ?></div>
-                        <div class="col-md-6"><strong>Risiko</strong><br><?= html_escape($risiko->risiko) ?></div>
+                        <div class="col-md-6"><strong>Peristiwa Risiko</strong><br><?= html_escape(trim((string) ($risiko->peristiwa_risiko ?: '')) !== '' ? $risiko->peristiwa_risiko : $risiko->risiko) ?></div>
                         <div class="col-md-3">
                             <strong>Residual Saat Ini</strong><br>
                             <?php if ($analisa) : ?>
@@ -78,8 +104,7 @@ $val = function ($k, $default = '') use ($m) {
 
                 <div class="form-row">
                     <div class="form-group col-md-2">
-                        <label for="tahun">Tahun</label>
-                        <input type="number" name="tahun" id="tahun" class="form-control" min="2027" max="2099"
+                        <label for="tahun">Tahun</label>                        <input type="number" name="tahun" id="tahun" class="form-control" min="2027" max="2099"
                                value="<?= $val('tahun', (int) $risiko->tahun) ?>">
                     </div>
                     <div class="form-group col-md-2">
@@ -100,6 +125,28 @@ $val = function ($k, $default = '') use ($m) {
                         <input type="text" name="status_tindakan" id="status_tindakan" class="form-control"
                                placeholder="mis. Mitigasi berjalan 60%, pengadaan suku cadang tertunda"
                                value="<?= html_escape($val('status_tindakan')) ?>">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label for="status_laksana">Status Pelaksanaan Perlakuan</label>
+                        <select name="status_laksana" id="status_laksana" class="form-control">
+                            <?php foreach ($statusLaksanaList as $s) : ?>
+                                <option value="<?= $s ?>" <?= $val('status_laksana', $statusLaksanaAwal) === $s ? 'selected' : '' ?>>
+                                    <?= html_escape($s) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <small class="text-muted d-block">
+                            <?php if ($perlakuanRow) : ?>
+                                Menyimpan catatan ini juga memperbarui status pelaksanaan rencana perlakuan.
+                                Status <strong>verifikasi</strong> rencana tidak berubah.
+                            <?php else : ?>
+                                Risiko ini belum punya rencana perlakuan; pilihan disimpan sebagai kesiapan
+                                bila rencana dibuat.
+                            <?php endif; ?>
+                        </small>
                     </div>
                 </div>
 
@@ -326,16 +373,20 @@ $val = function ($k, $default = '') use ($m) {
                                             <?= $h->nilai_lama !== null ? (int) $h->nilai_lama . ' &rarr; ' . (int) $h->nilai_baru : '—' ?>
                                         </td>
                                         <td class="text-center text-nowrap">
-                                            <a href="<?= base_url('manrisk/monitoring/form/' . $risiko->id_register . '?id_monitoring=' . $h->id_monitoring) ?>"
-                                               class="btn btn-sm btn-outline-secondary" title="Ubah">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                            <?php if ((int) $h->id_monitoring !== (int) $val('id_monitoring')) : ?>
-                                                <a href="<?= base_url('manrisk/monitoring/hapus/' . $h->id_monitoring) ?>"
-                                                   class="btn btn-sm btn-outline-danger" title="Hapus"
-                                                   onclick="return confirm('Hapus catatan monitoring tanggal <?= html_escape($h->tanggal_review) ?>?');">
-                                                    <i class="fas fa-trash"></i>
+                                            <?php if ($bolehTulis) : ?>
+                                                <a href="<?= base_url('manrisk/monitoring/form/' . $risiko->id_register . '?id_monitoring=' . $h->id_monitoring) ?>"
+                                                   class="btn btn-sm btn-outline-secondary" title="Ubah">
+                                                    <i class="fas fa-edit"></i>
                                                 </a>
+                                                <?php if ((int) $h->id_monitoring !== (int) $val('id_monitoring')) : ?>
+                                                    <a href="<?= base_url('manrisk/monitoring/hapus/' . $h->id_monitoring) ?>"
+                                                       class="btn btn-sm btn-outline-danger" title="Hapus"
+                                                       onclick="return confirm('Hapus catatan monitoring tanggal <?= html_escape($h->tanggal_review) ?>?');">
+                                                        <i class="fas fa-trash"></i>
+                                                    </a>
+                                                <?php endif; ?>
+                                            <?php else : ?>
+                                                <span class="text-muted">—</span>
                                             <?php endif; ?>
                                         </td>
                                     </tr>
@@ -345,10 +396,16 @@ $val = function ($k, $default = '') use ($m) {
                     </div>
                 <?php endif; ?>
 
+                </fieldset>
+
             </div>
 
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Catatan</button>
+                <?php if ($bolehTulis) : ?>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Catatan</button>
+                <?php else : ?>
+                    <span class="text-muted small"><i class="fas fa-lock"></i> Form dalam mode baca.</span>
+                <?php endif; ?>
                 <a href="<?= base_url('manrisk/monitoring') ?>" class="btn btn-outline-secondary">
                     <i class="fas fa-times"></i> Batal
                 </a>

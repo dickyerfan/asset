@@ -8,6 +8,36 @@ foreach ($baris as $b) {
         $ada++;
     }
 }
+$bolehIsi = !empty($boleh_isi);
+$bolehTulis = !empty($boleh_tulis) && $bolehIsi;
+$warnaLaksana = ['BELUM' => 'secondary', 'DALAM_PROSES' => 'warning', 'SELESAI' => 'success'];
+// Deskripsi mengikuti materi BPKP: peristiwa_risiko, fallback risiko lama.
+$deskripsiRisiko = function ($row) {
+    $p = isset($row->peristiwa_risiko) ? trim((string) $row->peristiwa_risiko) : '';
+    return $p !== '' ? $p : (isset($row->risiko) ? $row->risiko : '');
+};
+$warnaLevel = [];
+foreach (isset($tingkat) ? $tingkat : [] as $t) {
+    $warnaLevel[$t->nama_tingkat] = $t->warna;
+}
+$badgeLevel = function ($level) use ($warnaLevel) {
+    if ($level === null || $level === '') {
+        return '<span class="text-muted">&mdash;</span>';
+    }
+    $w = isset($warnaLevel[$level]) ? $warnaLevel[$level] : '#6c757d';
+    return '<span class="badge" style="background-color:' . $w . ';color:#fff">' . html_escape($level) . '</span>';
+};
+$levelDariSkor = function ($skor) use ($tingkat) {
+    if ($skor === null || (int) $skor <= 0) {
+        return '';
+    }
+    foreach (isset($tingkat) ? $tingkat : [] as $t) {
+        if ((int) $skor >= (int) $t->skor_min && (int) $skor <= (int) $t->skor_max) {
+            return $t->nama_tingkat;
+        }
+    }
+    return '';
+};
 ?>
 <section class="content">
     <div class="container-fluid">
@@ -63,6 +93,17 @@ foreach ($baris as $b) {
                 </small>
             </div>
             <div class="col-md-4 text-md-right">
+                <?php $cetakQuery = array_filter([
+                    'tahun'  => (int) $tahun,
+                    'id_upk' => ($akses_semua && isset($filter['id_upk'])) ? $filter['id_upk'] : '',
+                ]); ?>
+                <a href="<?= base_url('manrisk/monitoring/cetak_pdf?' . http_build_query($cetakQuery)) ?>" target="_blank" class="btn btn-danger btn-sm" title="Cetak PDF Monitoring Triwulan (Lampiran 5.a)">
+                    <i class="fas fa-print"></i> Cetak Triwulan
+                </a>
+                <?php $cetakTahunanQuery = $cetakQuery + ['jenis' => 'tahunan']; ?>
+                <a href="<?= base_url('manrisk/monitoring/cetak_pdf?' . http_build_query($cetakTahunanQuery)) ?>" target="_blank" class="btn btn-danger btn-sm" title="Cetak PDF Monitoring Tahunan (Lampiran 5.b)">
+                    <i class="fas fa-print"></i> Cetak Tahunan
+                </a>
                 <a href="<?= base_url('manrisk/perlakuan') ?>" class="btn btn-outline-secondary btn-sm">
                     <i class="fas fa-tools"></i> Perlakuan
                 </a>
@@ -72,26 +113,49 @@ foreach ($baris as $b) {
             </div>
         </div>
 
+        <!-- ============== KETERANGAN KOLOM ==============
+             Daftar diperluas mengikuti Formulir Monitoring BPKP (Lampiran
+             5.a) semampunya dengan data yang ada: PR dari urutan skor
+             monitoring/residual tertinggi, Tren dari perubahan catatan
+             terakhir, Level dari tingkat risiko, PJ & Jadwal dari rencana
+             Perlakuan. Output Realisasi belum field khusus — mengikuti
+             narasi catatan monitoring terakhir (Opsi B ditahan). -->
+        <details class="mb-2">
+            <summary class="text-muted small" style="cursor:pointer">Keterangan kolom daftar Monitoring</summary>
+            <div class="small text-muted">
+                Deskripsi memakai <em>Peristiwa Risiko</em>. <strong>PR</strong> adalah urutan prioritas dari skor
+                monitoring tertinggi (nilai baru catatan terakhir, fallback residual Analisa; tanpa skor di akhir).
+                <strong>Tren + Level</strong>: arah perubahan catatan terakhir dan level dari skor monitoring.
+                <strong>Penanggung Jawab</strong> dan <strong>Jadwal Implementasi</strong> diambil dari rencana Perlakuan.
+                Output Realisasi belum berupa field khusus, jadi di PDF mengikuti narasi catatan monitoring terakhir.
+            </div>
+        </details>
+
         <div class="card card-outline card-primary">
             <div class="card-body table-responsive">
                 <table class="table table-bordered table-hover" id="tabel_monitoring" style="width:100%">
                     <thead class="thead-light">
                         <tr>
                             <th>Kode</th>
-                            <th>Risiko</th>
+                            <th class="text-center">PR</th>
+                            <th>Peristiwa Risiko</th>
                             <th>Unit</th>
                             <th class="text-center">Residual</th>
+                            <th class="text-center">Tren + Level</th>
                             <th class="text-center">TW Terakhir</th>
                             <th>Hasil Monitoring Terakhir</th>
                             <th class="text-center">Kontrol Efektif</th>
                             <th class="text-center">Reassess</th>
+                            <th class="text-center">Pelaksanaan</th>
+                            <th>Penanggung Jawab</th>
+                            <th class="text-center">Jadwal Implementasi</th>
                             <th class="text-center">Jumlah Catatan</th>
                             <th class="text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (!$baris) : ?>
-                            <tr><td colspan="10" class="text-center text-muted py-4">Tidak ada risiko sesuai filter.</td></tr>
+                            <tr><td colspan="15" class="text-center text-muted py-4">Belum ada risiko yang ditandai diproses (atau tidak sesuai filter). <a href="<?= base_url('manrisk/register') ?>">Tandai di Register</a>.</td></tr>
                         <?php endif; ?>
                         <?php foreach ($baris as $b) :
                             $r = $b->risiko;
@@ -99,13 +163,23 @@ foreach ($baris as $b) {
                         ?>
                             <tr>
                                 <td><a href="<?= base_url('manrisk/register/detail/' . $r->id_register) ?>"><strong><?= html_escape($r->kode_risiko) ?></strong></a></td>
-                                <td><?= html_escape($r->risiko) ?></td>
+                                <td class="text-center"><strong><?= $b->pr !== null ? (int) $b->pr : '&mdash;' ?></strong></td>
+                                <td><?= html_escape($deskripsiRisiko($r)) ?></td>
                                 <td><small><?= html_escape($r->nama_bagian ?: '-') ?></small></td>
                                 <td class="text-center">
                                     <?= $r->nilai_residual !== null ? '<strong>' . (int) $r->nilai_residual . '</strong>' : '<span class="text-muted">—</span>' ?>
                                     <?php if ($r->level_residual) : ?>
                                         <br><small><?= html_escape($r->level_residual) ?></small>
                                     <?php endif; ?>
+                                </td>
+                                <td class="text-center">
+                                    <?php if ($m && !empty($m->perubahan)) : ?>
+                                        <strong><?= html_escape($m->perubahan) ?></strong><br>
+                                    <?php endif; ?>
+                                    <?php if (isset($b->skor_monitoring) && $b->skor_monitoring !== null) : ?>
+                                        <strong><?= (int) $b->skor_monitoring ?></strong><br>
+                                    <?php endif; ?>
+                                    <?= $badgeLevel($levelDariSkor(isset($b->skor_monitoring) ? $b->skor_monitoring : null)) ?>
                                 </td>
                                 <td class="text-center"><?= $m ? 'TW' . (int) $m->triwulan : '—' ?></td>
                                 <td><small><?= $m ? html_escape($m->hasil_monitoring ?: '-') : '<span class="text-muted">belum ada catatan</span>' ?></small></td>
@@ -126,6 +200,21 @@ foreach ($baris as $b) {
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-center">
+                                    <?php if ($b->perlakuan) : ?>
+                                        <span class="badge badge-<?= isset($warnaLaksana[$b->perlakuan->status_laksana]) ? $warnaLaksana[$b->perlakuan->status_laksana] : 'secondary' ?>">
+                                            <?= html_escape($b->perlakuan->status_laksana) ?>
+                                        </span>
+                                    <?php else : ?>
+                                        <span class="text-muted">—</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td><small><?= html_escape(!empty($b->nama_pic) ? $b->nama_pic : ($b->perlakuan && !empty($b->perlakuan->id_pic) ? $b->perlakuan->id_pic : '-')) ?></small></td>
+                                <td class="text-center text-nowrap"><small>
+                                    <?php if ($b->perlakuan && (!empty($b->perlakuan->jadwal_mulai) || !empty($b->perlakuan->jadwal_selesai))) : ?>
+                                        <?= html_escape($b->perlakuan->jadwal_mulai ?: '-') ?><br>s/d<br><?= html_escape($b->perlakuan->jadwal_selesai ?: '-') ?>
+                                    <?php else : ?>—<?php endif; ?>
+                                </small></td>
+                                <td class="text-center">
                                     <?php if (count($b->riwayat)) : ?>
                                         <a href="<?= base_url('manrisk/monitoring/form/' . $r->id_register) ?>#riwayat"
                                            class="btn btn-sm btn-outline-secondary"
@@ -137,7 +226,7 @@ foreach ($baris as $b) {
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-center text-nowrap">
-                                    <?php if ($boleh_tulis) : ?>
+                                    <?php if ($bolehTulis) : ?>
                                         <?php if ($m) : ?>
                                             <!-- Ubah catatan TERAKHIR langsung dari daftar.
                                                  Catatan lama bisa diubah lewat tombol riwayat (kolom Jumlah Catatan). -->

@@ -28,23 +28,48 @@ class Lingkup extends MY_Controller
         }
         $tahun = $this->tahunAktif();
 
+        // Objektif & rekap mengikuti unit pengguna. UPK/PIC hanya melihat
+        // unitnya sendiri; role lintas unit melihat seluruh organisasi.
+        $tampilSemua = $this->aksesSemuaUnit();
+        $unitSaya    = $tampilSemua ? null : $this->unitPaksa();
+        $punyaUnit   = $tampilSemua || $unitSaya !== null;
+
         $this->render('manrisk/view_lingkup', [
             'title'       => 'LINGKUP PENERAPAN',
             'tahun'       => $tahun,
             'daftar'      => $this->Model_mri_lingkup->getLingkup($tahun),
-            'objektif'    => $this->Model_mri_lingkup->getObjektif($tahun),
-            'rekap'       => $this->Model_mri_lingkup->rekapRekonsiliasi($tahun),
+            'objektif'    => $punyaUnit
+                ? $this->Model_mri_lingkup->getObjektif($tahun, null, null, $unitSaya)
+                : [],
+            'rekap'       => $punyaUnit
+                ? $this->Model_mri_lingkup->rekapRekonsiliasi($tahun, $unitSaya, $unitSaya)
+                : ['SELESAI' => 0, 'BELUM' => 0],
             'unit_list'   => $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result(),
-            'risiko'      => $this->Model_mri_register->getListDenganSkor(['tahun' => $tahun]),
+            'risiko'      => $this->Model_mri_register->getListDenganSkor(['tahun' => $tahun, 'diproses' => 1]),
             'daftar_tahun' => $this->daftarTahun($tahun),
             'akses_semua' => $this->aksesSemuaUnit(),
-            'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('input_risiko', $tahun),
+            // Tambah/Ubah lingkup hanya wewenang Administrator. UPK/PIC tetap
+            // dapat membaca dokumen, tetapi tombolnya disembunyikan.
+            'boleh_tulis' => $this->bolehRekonsiliasi()
+                && $this->Model_mri_pengaturan->bolehUbah('input_risiko', $tahun),
         ]);
     }
 
     /** Tambah / ubah satu dokumen lingkup (form yang sama). */
     public function form($id = null)
     {
+        // Hanya Administrator yang boleh menambah/mengubah lingkup. Guard ini
+        // berlaku juga bila URL dibuka langsung oleh UPK/PIC.
+        if (!$this->bolehRekonsiliasi()) {
+            $this->pesan(
+                '<strong>Maaf,</strong> menambah atau mengubah dokumen lingkup '
+                . 'hanya dapat dilakukan Administrator.',
+                'warning'
+            );
+            redirect($this->tujuan);
+            return;
+        }
+
         $l = $id ? $this->Model_mri_lingkup->getLingkupById($id) : null;
         if ($id && !$l) {
             $this->pesan('Dokumen lingkup tidak ditemukan.', 'warning');

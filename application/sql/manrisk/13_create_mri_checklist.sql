@@ -131,7 +131,7 @@ INSERT INTO `mri_checklist_item`
 
 -- Tahap 5 — Evaluasi Risiko
 (5, 'T5-01', 'Seluruh risiko sudah dievaluasi', 'Setiap risiko memiliki satu catatan evaluasi.', 'manrisk/evaluasi', 'evaluasi_cakupan', 1),
-(5, 'T5-02', 'Nilai evaluasi sama dengan skor residual', 'Nilai evaluasi tidak diisi bebas, mengikuti residual.', 'manrisk/evaluasi', 'evaluasi_nilai', 2),
+(5, 'T5-02', 'Keputusan evaluasi terisi', 'Setiap evaluasi memiliki keputusan Accept/Monitor/Treat/Escalate berdasarkan perbandingan skor residual dengan kriteria/ambang.', 'manrisk/evaluasi', 'evaluasi_keputusan', 2),
 (5, 'T5-03', 'Alasan keputusan terisi', 'Alasan wajib ada, terutama bila keputusan berbeda dari rekomendasi band.', 'manrisk/evaluasi', 'evaluasi_alasan', 3),
 (5, 'T5-04', 'Override band sudah ditinjau Admin/Auditor', 'Evaluasi berstatus PERLU_REVIEW sudah ditandai ditinjau.', 'manrisk/evaluasi', 'evaluasi_review', 4),
 (5, 'T5-05', 'Eskalasi tercatat untuk risiko yang perlu', 'Risiko dengan perlu_eskalasi = 1 sudah memiliki tujuan eskalasi.', 'manrisk/evaluasi', 'evaluasi_eskalasi', 5),
@@ -144,6 +144,7 @@ INSERT INTO `mri_checklist_item`
 (6, 'T6-04', 'PIC dan jadwal perlakuan terisi', 'Pelaksana, tanggal mulai, dan tanggal selesai sudah ada.', 'manrisk/perlakuan', 'perlakuan_pic', 4),
 (6, 'T6-05', 'Status laksana diperbarui', 'Tidak seluruh rencana masih berstatus BELUM.', 'manrisk/perlakuan', 'perlakuan_status', 5),
 (6, 'T6-06', 'Anggaran perlakuan disetujui', 'Pastikan anggaran sudah masuk RKAP atau disetujui pimpinan.', 'manrisk/perlakuan', NULL, 6),
+(6, 'T6-07', 'Rencana perlakuan disetujui Administrator', 'Setiap rencana sudah melalui verifikasi: DRAFT/DIAJUKAN/DITOLAK belum final, hanya DISETUJUI yang dihitung.', 'manrisk/perlakuan', 'perlakuan_verifikasi', 7),
 
 -- Tahap 7 — Peninjauan
 (7, 'T7-01', 'Monitoring triwulan berjalan', 'Setiap risiko aktif memiliki catatan monitoring tahun ini.', 'manrisk/monitoring', 'monitoring_cakupan', 1),

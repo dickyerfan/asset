@@ -8,6 +8,7 @@
  */
 $obj    = isset($objektif) ? $objektif : null;
 $isEdit = $obj !== null;
+$bolehAdmin = !empty($boleh_admin);
 
 $val = function ($k, $default = '') use ($obj) {
     if ($obj && isset($obj->{$k}) && $obj->{$k} !== null) {
@@ -137,19 +138,30 @@ $val = function ($k, $default = '') use ($obj) {
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group col-md-4">
-                        <label for="status_rekonsiliasi">Status Rekonsiliasi</label>
-                        <select name="status_rekonsiliasi" id="status_rekonsiliasi" class="form-control">
-                            <option value="BELUM" <?= $val('status_rekonsiliasi', 'BELUM') === 'BELUM' ? 'selected' : '' ?>>BELUM</option>
-                            <option value="SELESAI" <?= $val('status_rekonsiliasi') === 'SELESAI' ? 'selected' : '' ?>>SELESAI</option>
-                        </select>
+                <?php if ($bolehAdmin) : ?>
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label for="status_rekonsiliasi">Status Rekonsiliasi</label>
+                            <select name="status_rekonsiliasi" id="status_rekonsiliasi" class="form-control">
+                                <option value="BELUM" <?= $val('status_rekonsiliasi', 'BELUM') === 'BELUM' ? 'selected' : '' ?>>BELUM</option>
+                                <option value="SELESAI" <?= $val('status_rekonsiliasi') === 'SELESAI' ? 'selected' : '' ?>>SELESAI</option>
+                            </select>
+                            <small class="text-muted">SELESAI mengunci objektif dari perubahan unit.</small>
+                        </div>
+                        <div class="form-group col-md-8">
+                            <label for="catatan_rekonsiliasi">Catatan / Alasan</label>
+                            <textarea name="catatan_rekonsiliasi" id="catatan_rekonsiliasi" rows="2" class="form-control" placeholder="Dasar penetapan angka atau keterangan lain"><?= html_escape($val('catatan_rekonsiliasi')) ?></textarea>
+                        </div>
                     </div>
-                    <div class="form-group col-md-8">
-                        <label for="catatan_rekonsiliasi">Catatan / Alasan</label>
-                        <textarea name="catatan_rekonsiliasi" id="catatan_rekonsiliasi" rows="2" class="form-control" placeholder="Dasar penetapan angka atau keterangan lain"><?= html_escape($val('catatan_rekonsiliasi')) ?></textarea>
+                <?php else : ?>
+                    <div class="alert alert-light border py-2">
+                        <small>
+                            <i class="fas fa-info-circle"></i>
+                            Status rekonsiliasi ditetapkan oleh <strong>Administrator</strong>.
+                            UPK/PIC cukup mengisi target RKAP; setelah direkonsiliasi, objektif terkunci.
+                        </small>
                     </div>
-                </div>
+                <?php endif; ?>
 
                 <?php if ($isEdit) : ?>
                     <div class="form-group mb-0">

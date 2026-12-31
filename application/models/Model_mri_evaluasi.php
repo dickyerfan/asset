@@ -52,8 +52,8 @@ class Model_mri_evaluasi extends CI_Model
     }
 
     /**
-     * Simpan evaluasi. Nilai evaluasi memakai skala yang sama (1..25)
-     * dan levelnya dihitung ulang dari mri_tingkat_risiko.
+     * Simpan evaluasi. Kolom nilai_evaluasi menyimpan skor residual yang
+     * dievaluasi (bukan skor baru); levelnya dihitung dari mri_tingkat_risiko.
      */
     public function simpan($id_register, $d)
     {
@@ -199,21 +199,30 @@ class Model_mri_evaluasi extends CI_Model
 
     /**
      * Rekap jumlah risiko per keputusan evaluasi untuk dashboard/laporan.
+     *
+     * @param int      $tahun
+     * @param int|null $id_upk batasi ke unit tertentu (null = seluruh unit)
      */
-    public function rekapKeputusan($tahun)
+    public function rekapKeputusan($tahun, $id_upk = null)
     {
         $this->db->select('e.keputusan, COUNT(*) AS jml', false);
         $this->db->from('mri_evaluasi e');
         $this->db->join('mri_register r', 'r.id_register = e.id_register', 'left');
         $this->db->where('r.tahun', $tahun);
+        if ($id_upk !== null) {
+            $this->db->where('r.id_upk', (int) $id_upk);
+        }
         $this->db->group_by('e.keputusan');
         return $this->db->get()->result();
     }
 
     /**
      * Daftar risiko yang wajib dieskalasi (melebihi batas appetite / level tertinggi).
+     *
+     * @param int      $tahun
+     * @param int|null $id_upk batasi ke unit tertentu (null = seluruh unit)
      */
-    public function perluEskalasi($tahun)
+    public function perluEskalasi($tahun, $id_upk = null)
     {
         $this->db->select('r.kode_risiko, r.risiko, r.sasaran_kpi, e.keputusan, e.alasan_evaluasi, e.eskalasi_ke, a.nilai_residual, a.level_residual');
         $this->db->from('mri_evaluasi e');
@@ -221,6 +230,9 @@ class Model_mri_evaluasi extends CI_Model
         $this->db->join('mri_analisa a', 'a.id_register = e.id_register', 'left');
         $this->db->where('r.tahun', $tahun);
         $this->db->where('e.perlu_eskalasi', 1);
+        if ($id_upk !== null) {
+            $this->db->where('r.id_upk', (int) $id_upk);
+        }
         $this->db->order_by('a.nilai_residual', 'DESC');
         return $this->db->get()->result();
     }
@@ -246,14 +258,19 @@ class Model_mri_evaluasi extends CI_Model
     /**
      * Rekap jumlah evaluasi per status_review (SESUAI / PERLU_REVIEW / DITINJAU)
      * untuk filter & kartu di daftar evaluasi.
+     * @param int      $tahun
+     * @param int|null $id_upk batasi ke unit tertentu (null = seluruh unit)
      * @return array ['SESUAI' => n, 'PERLU_REVIEW' => n, 'DITINJAU' => n]
      */
-    public function rekapStatusReview($tahun)
+    public function rekapStatusReview($tahun, $id_upk = null)
     {
         $this->db->select('e.status_review, COUNT(*) AS jml', false);
         $this->db->from('mri_evaluasi e');
         $this->db->join('mri_register r', 'r.id_register = e.id_register', 'left');
         $this->db->where('r.tahun', $tahun);
+        if ($id_upk !== null) {
+            $this->db->where('r.id_upk', (int) $id_upk);
+        }
         $this->db->group_by('e.status_review');
         $out = ['SESUAI' => 0, 'PERLU_REVIEW' => 0, 'DITINJAU' => 0];
         foreach ($this->db->get()->result() as $row) {

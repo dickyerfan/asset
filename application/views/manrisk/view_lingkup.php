@@ -30,6 +30,11 @@
                 <small class="text-muted">
                     Menentukan <em>lingkup, konteks, dan kriteria</em>
                     sebelum identifikasi risiko dimulai.
+                    <?php if (!$boleh_tulis) : ?>
+                        <span class="badge badge-dark border ml-1" title="Penambahan/perubahan lingkup hanya oleh Administrator">
+                            <i class="fas fa-lock"></i> Hanya baca
+                        </span>
+                    <?php endif; ?>
                 </small>
             </div>
             <div class="col-md-4 text-md-right">
@@ -155,6 +160,9 @@
                 <strong>Objektif RKAP <?= $tahun ?></strong>
                 <span class="badge badge-success ml-1"><?= isset($rekap['SELESAI']) ? $rekap['SELESAI'] : 0 ?> selesai</span>
                 <span class="badge badge-warning ml-1"><?= isset($rekap['BELUM']) ? $rekap['BELUM'] : 0 ?> belum</span>
+                <?php if (empty($akses_semua)) : ?>
+                    <span class="badge badge-light border ml-1"><i class="fas fa-user-tag"></i> Unit Anda</span>
+                <?php endif; ?>
             </div>
             <div class="card-body table-responsive">
                 <table class="table table-sm table-bordered mb-0" id="tabel_objektif_lingkup">
@@ -206,7 +214,7 @@
                     <tbody>
                         <?php if (!$risiko) : ?>
                             <tr>
-                                <td colspan="5" class="text-center text-muted">Belum ada risiko.</td>
+                                <td colspan="5" class="text-center text-muted">Belum ada risiko yang ditandai diproses. <a href="<?= base_url('manrisk/register') ?>">Tandai di Register</a>.</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($risiko as $r) : ?>
@@ -223,8 +231,8 @@
             </div>
         </div>
 
-    <style>
-        /*
+        <style>
+            /*
          * Jaring pengaman: aturan global ada di assets/css/style_dashboard.css.
          * Dipasang juga inline di sini supaya tidak terpengaruh cache browser
          * (file CSS eksternal bisa tersaji versi lama).
@@ -233,59 +241,59 @@
          * setelah AdminLTE (Bootstrap 4) dan mematikan border sel:
          *   .table-bordered > :not(caption) > * > * { border-width: 0 1px }
          */
-        #tabel_objektif_lingkup,
-        #tabel_risiko_lingkup {
-            border-collapse: collapse !important;
-        }
-
-        #tabel_objektif_lingkup > :not(caption) > * > *,
-        #tabel_risiko_lingkup > :not(caption) > * > * {
-            border: 1px solid #dee2e6 !important;
-        }
-    </style>
-
-    <script>
-        // Script ini berada sebelum jQuery dimuat di footer, jadi tunggu DOM siap
-        // dulu dan pastikan jQuery + DataTables sudah tersedia.
-        document.addEventListener('DOMContentLoaded', function() {
-            if (!window.jQuery || !jQuery.fn.DataTable) {
-                return;
+            #tabel_objektif_lingkup,
+            #tabel_risiko_lingkup {
+                border-collapse: collapse !important;
             }
 
-            function opsi() {
-                return {
-                    responsive: true,
-                    lengthChange: true,
-                    pageLength: 10,
-                    lengthMenu: [
-                        [10, 25, 50, -1],
-                        [10, 25, 50, "Semua"]
-                    ],
-                    autoWidth: false,
-                    order: [
-                        [0, 'asc']
-                    ],
-                    language: {
-                        search: "Cari:",
-                        lengthMenu: "Tampilkan _MENU_ baris",
-                        info: "Menampilkan _START_ - _END_ dari _TOTAL_ baris",
-                        infoEmpty: "Belum ada data",
-                        infoFiltered: "(disaring dari _MAX_ baris)",
-                        zeroRecords: "Tidak ada data yang cocok",
-                        paginate: {
-                            first: "Awal",
-                            last: "Akhir",
-                            next: "&raquo;",
-                            previous: "&laquo;"
+            #tabel_objektif_lingkup> :not(caption)>*>*,
+            #tabel_risiko_lingkup> :not(caption)>*>* {
+                border: 1px solid #dee2e6 !important;
+            }
+        </style>
+
+        <script>
+            // Script ini berada sebelum jQuery dimuat di footer, jadi tunggu DOM siap
+            // dulu dan pastikan jQuery + DataTables sudah tersedia.
+            document.addEventListener('DOMContentLoaded', function() {
+                if (!window.jQuery || !jQuery.fn.DataTable) {
+                    return;
+                }
+
+                function opsi() {
+                    return {
+                        responsive: true,
+                        lengthChange: true,
+                        pageLength: 10,
+                        lengthMenu: [
+                            [10, 25, 50, -1],
+                            [10, 25, 50, "Semua"]
+                        ],
+                        autoWidth: false,
+                        order: [
+                            [0, 'asc']
+                        ],
+                        language: {
+                            search: "Cari:",
+                            lengthMenu: "Tampilkan _MENU_ baris",
+                            info: "Menampilkan _START_ - _END_ dari _TOTAL_ baris",
+                            infoEmpty: "Belum ada data",
+                            infoFiltered: "(disaring dari _MAX_ baris)",
+                            zeroRecords: "Tidak ada data yang cocok",
+                            paginate: {
+                                first: "Awal",
+                                last: "Akhir",
+                                next: "&raquo;",
+                                previous: "&laquo;"
+                            }
                         }
-                    }
-                };
-            }
+                    };
+                }
 
-            jQuery('#tabel_objektif_lingkup').DataTable(opsi());
-            jQuery('#tabel_risiko_lingkup').DataTable(opsi());
-        });
-    </script>
-</div>
+                jQuery('#tabel_objektif_lingkup').DataTable(opsi());
+                jQuery('#tabel_risiko_lingkup').DataTable(opsi());
+            });
+        </script>
+    </div>
 </section>
 </div>

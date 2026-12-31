@@ -127,9 +127,13 @@ if ($k->status_tindak_lanjut === 'SELESAI') {
                                         <th class="text-muted">Lingkup</th>
                                         <td>
                                             <?php if ($k->id_lingkup) : ?>
-                                                <a href="<?= base_url('manrisk/lingkup/form/' . (int) $k->id_lingkup) ?>">
+                                                <?php if (!empty($boleh_lingkup)) : ?>
+                                                    <a href="<?= base_url('manrisk/lingkup/form/' . (int) $k->id_lingkup) ?>">
+                                                        <?= html_escape($k->nama_lingkup ?: ('Lingkup #' . (int) $k->id_lingkup)) ?>
+                                                    </a>
+                                                <?php else : ?>
                                                     <?= html_escape($k->nama_lingkup ?: ('Lingkup #' . (int) $k->id_lingkup)) ?>
-                                                </a>
+                                                <?php endif; ?>
                                             <?php else : ?>
                                                 <span class="text-muted">—</span>
                                             <?php endif; ?>

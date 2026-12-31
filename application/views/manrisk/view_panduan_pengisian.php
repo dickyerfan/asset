@@ -259,6 +259,14 @@ $strip = $alur;
                             </table>
                         </div>
 
+                        <div class="alert alert-info py-2 mt-3 mb-0">
+                            <strong>Verifikasi bukan tahap baru.</strong> Alur tetap 8 tahap sesuai materi
+                            CRMO. Verifikasi hanyalah gerbang persetujuan <em>di dalam</em> Tahap 3 dan
+                            Tahap 4: unit menekan <strong>Ajukan Verifikasi</strong>, lalu Administrator
+                            memeriksa lewat tombol <strong>Verifikasi</strong> pada halaman Register/Analisis.
+                            Karena itu tidak ada menu tersendiri di sidebar.
+                        </div>
+
                         <div class="row mt-3">
                             <div class="col-md-3 col-6 text-center">
                                 <h4 class="mb-0"><?= (int) $rekap['risiko'] ?></h4>
@@ -293,7 +301,7 @@ $strip = $alur;
                     <div class="card-body small">
                         <p class="mb-2">Sebelum mengisi data, pastikan:</p>
                         <ul class="mb-2">
-                            <li>Skala level = <strong>3 level</strong> (Rendah/Sedang/Tinggi) dengan rentang sesuai kebijakan
+                            <li>Skala level = <strong>5 level BPKP</strong> (Sangat Rendah/Rendah/Sedang/Tinggi/Sangat Tinggi) dengan rentang sesuai kebijakan
                                 &mdash; saat ini: <em><?= html_escape($skalaTeks) ?></em></li>
                             <li>Risk appetite/tolerance per kategori sudah diisi (bila dipakai)</li>
                             <li><strong>Tahun Aktif</strong> sudah sesuai siklus yang sedang dikerjakan
@@ -490,9 +498,13 @@ $strip = $alur;
                             </table>
                         </div>
 
-                        <p class="mb-1"><strong>Rekonsiliasi</strong> = konfirmasi keterkaitan sasaran &harr; risiko sudah benar.
-                            Isi <strong>Nilai Realisasi</strong> &rarr; status <strong>BELUM &rarr; SELESAI</strong>.</p>
+                        <p class="mb-1"><strong>Rekonsiliasi</strong> = konfirmasi angka RKAP dan keterkaitan
+                            sasaran &harr; risiko sudah benar. Administrator membuka <strong>Rekonsiliasi</strong>,
+                            mengisi <strong>Nilai Realisasi</strong>, lalu status <strong>BELUM &rarr; SELESAI</strong>.</p>
                         <ul class="mb-2">
+                            <li>Hanya <strong>Administrator</strong> yang dapat merekonsiliasi; UPK/PIC tidak melihat tombolnya.</li>
+                            <li>Selama <strong>BELUM</strong>, UPK/PIC masih dapat mengubah objektif unitnya (bila kunci periode terbuka).</li>
+                            <li>Setelah <strong>SELESAI</strong>, tombol <strong>Ubah</strong> hilang dan objektif terkunci bagi UPK/PIC.</li>
                             <li>Seluruh sasaran penting sudah terdaftar</li>
                             <li>Status rekonsiliasi semua sasaran = <strong>SELESAI</strong>
                                 (saat ini: <?= (int) ($rekap['objektif_total'] - $rekap['objektif_belum']) ?>/<?= (int) $rekap['objektif_total'] ?> selesai,
@@ -640,6 +652,13 @@ $strip = $alur;
                             <a href="<?= base_url('manrisk/komunikasi') ?>">Komunikasi &amp; Konsultasi</a>.
                         </p>
 
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-lock"></i>
+                            Tombol <strong>Tambah Lingkup</strong> dan <strong>Ubah</strong> hanya
+                            tersedia untuk <strong>Administrator</strong>. UPK/PIC dapat membaca
+                            dokumen lingkup, tetapi tidak dapat menambah atau mengubahnya.
+                        </p>
+
                         <ul class="mb-2">
                             <li>Semua field terisi, hasil konsultasi ada</li>
                             <li>Status = <strong>FINAL</strong>
@@ -754,6 +773,11 @@ $strip = $alur;
                                         <td><strong>Objektif</strong></td>
                                         <td>&#9745; <strong>sasaran yang terpengaruh</strong> (WAJIB dicentang &mdash; inilah kaitan risiko &harr; sasaran)</td>
                                     </tr>
+                                    <tr>
+                                        <td><strong>Skor Inherent (wajib)</strong></td>
+                                        <td>Likelihood 1&ndash;5 &times; Dampak 1&ndash;5 &rarr; nilai &amp; level terisi otomatis.
+                                            Ini skor <strong>sebelum kontrol</strong>.</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -841,8 +865,34 @@ $strip = $alur;
                         <ul class="mb-2">
                             <li>Setiap risiko <strong>menyentuh minimal 1 objektif</strong> (centang di bagian Objektif)</li>
                             <li>Rumusan memuat event + dampak terhadap sasaran (bukan sekadar &ldquo;pompa rusak&rdquo;)</li>
+                            <li><strong>Skor inherent terisi</strong> (Likelihood dan Dampak) &mdash; wajib saat menambah risiko</li>
                             <li>Saat ini: <strong><?= (int) $rekap['risiko'] ?></strong> risiko terdaftar</li>
                         </ul>
+                        <p class="text-muted mb-2">
+                            <strong>Residual tidak diisi di sini.</strong> Register hanya menampilkan skor
+                            <strong>inherent</strong>. Skor residual baru ditetapkan di Tahap 4 setelah kontrol dievaluasi.
+                        </p>
+
+                        <div class="callout callout-warning py-2 mb-2">
+                            <strong><i class="fas fa-clipboard-check"></i> Verifikasi identifikasi + inherent</strong>
+                            <ol class="mb-1 pl-3">
+                                <li>UPK/PIC unit mengisi identifikasi + inherent, menyimpan, lalu menekan
+                                    <strong>Ajukan Verifikasi</strong> di halaman detail risiko.</li>
+                                <li>Status menjadi <span class="badge badge-warning">DIAJUKAN</span> dan data
+                                    <strong>terkunci</strong> sampai ada keputusan.</li>
+                                <li>Administrator membuka menu <strong>Verifikasi Analisa</strong> &rarr;
+                                    <strong>Periksa</strong> &rarr; <strong>Setujui</strong> /
+                                    <strong>Tolak</strong>. Penolakan wajib catatan.</li>
+                                <li><span class="badge badge-success">DISETUJUI</span>: data terkunci untuk unit.
+                                    Bila perlu dikoreksi, Administrator memakai
+                                    <strong>Buka Verifikasi</strong> (wajib alasan) sehingga unit dapat memperbaiki.</li>
+                                <li>Selama Administrator belum memutuskan, unit dapat menekan
+                                    <strong>Tarik Pengajuan</strong> (<span class="badge badge-warning">DIAJUKAN</span>
+                                    &rarr; <span class="badge badge-secondary">DRAFT</span>) untuk memperbaiki data.</li>
+                            </ol>
+                            <small>Hanya <strong>Administrator</strong> yang memutuskan; Auditor/SPI hanya memeriksa.
+                                Pengajuan adalah hak unit &mdash; Administrator tidak menekan Ajukan.</small>
+                        </div>
                         <a href="<?= base_url('manrisk/register') ?>" class="btn btn-sm btn-primary">
                             <i class="fas fa-list"></i> Buka Risk Register
                         </a>
@@ -872,19 +922,26 @@ $strip = $alur;
                                 <tbody>
                                     <tr>
                                         <td><strong>Inherent</strong> (sebelum kontrol)</td>
-                                        <td>Likelihood 1&ndash;5 &times; Consequence 1&ndash;5 &rarr; nilai terisi otomatis</td>
+                                        <td><strong>Hanya baca</strong> &mdash; berasal dari Risk Register dan sudah
+                                            diverifikasi Administrator. Koreksi dilakukan lewat menu Register setelah
+                                            verifikasi dibuka.</td>
                                     </tr>
                                     <tr>
                                         <td><strong>Residual</strong> (sesudah kontrol)</td>
-                                        <td>Likelihood &times; Consequence sesudah kontrol</td>
+                                        <td>Likelihood &times; Consequence sesudah kontrol &mdash;
+                                            <strong>baru diisi di tahap ini</strong></td>
                                     </tr>
                                     <tr>
-                                        <td>Kontrol uraian</td>
-                                        <td>kontrol yang sudah berjalan</td>
+                                        <td>Kontrol uraian (diisi bila Ada)</td>
+                                        <td>kontrol yang sudah berjalan; urutan form: pilih <strong>Ada/Tidak dulu</strong> &rarr; bila Ada baru isi uraian &rarr; lalu efektivitas</td>
                                     </tr>
                                     <tr>
-                                        <td>Kontrol ada / memadai</td>
-                                        <td>Ada&ndash;Tidak / Memadai&ndash;Belum</td>
+                                        <td>Pengendalian yang ada (desain)</td>
+                                        <td>pilih <strong>A</strong> (ada) / <strong>T</strong> (tidak ada) terlebih dahulu; uraian hanya diisi bila <strong>A</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Efektivitas pengendalian</td>
+                                        <td><strong>TE</strong> tidak efektif &middot; <strong>KE</strong> kurang efektif &middot; <strong>E</strong> efektif</td>
                                     </tr>
                                     <tr>
                                         <td><strong>Risk Owner</strong></td>
@@ -903,6 +960,27 @@ $strip = $alur;
                             <li>Skor <strong>residual &le; inherent</strong> (kontrol menurunkan risiko)</li>
                             <li>Risk Owner terisi (bukan kosong) &mdash; diisi di <strong>Analisis</strong>, ditampilkan di Risk Register</li>
                         </ul>
+
+                        <div class="callout callout-warning py-2 mb-2">
+                            <strong><i class="fas fa-shield-alt"></i> Verifikasi kontrol + residual</strong>
+                            <ol class="mb-1 pl-3">
+                                <li>Setelah residual disimpan, UPK/PIC unit menekan
+                                    <strong>Ajukan Verifikasi</strong> pada halaman Analisa.</li>
+                                <li>Status menjadi <span class="badge badge-warning">DIAJUKAN</span>; kontrol dan
+                                    residual <strong>terkunci</strong> sementara.</li>
+                                <li>Administrator memeriksa di <strong>Verifikasi Analisa</strong> &rarr;
+                                    <strong>Periksa</strong> &rarr; <strong>Setujui</strong> /
+                                    <strong>Tolak</strong> (penolakan wajib catatan).</li>
+                                <li>Evaluasi (Tahap 5) baru dapat dilakukan setelah residual
+                                    <span class="badge badge-success">DISETUJUI</span>.</li>
+                                <li>Selama Administrator belum memutuskan, unit dapat menekan
+                                    <strong>Tarik Pengajuan</strong> untuk kembali ke
+                                    <span class="badge badge-secondary">DRAFT</span>; jejak penarikan dicatat.</li>
+                            </ol>
+                            <small>Bila residual diubah lewat sinkronisasi <strong>Monitoring</strong>, status
+                                otomatis kembali <span class="badge badge-secondary">DRAFT</span> dan harus
+                                diajukan/disetujui ulang. Pengajuan tetap milik unit; Administrator memverifikasi.</small>
+                        </div>
                         <a href="<?= base_url('manrisk/analisa') ?>" class="btn btn-sm btn-primary">
                             <i class="fas fa-calculator"></i> Buka Analisis
                         </a>
@@ -917,13 +995,41 @@ $strip = $alur;
                     </div>
                     <div class="card-body small">
                         <p class="mb-2">
-                            Menu: <a href="<?= base_url('manrisk/evaluasi') ?>">Evaluasi</a> &rarr; klik
-                            <strong>Evaluasi</strong> pada baris risiko. Pengisian otomatis/guardrail:
+                            Menu: <a href="<?= base_url('manrisk/evaluasi') ?>">Evaluasi</a> &rarr;
+                            <strong>Detail</strong> selalu membuka halaman baca-saja (<code>evaluasi/detail/{id}</code>),
+                            terpisah dari <strong>Ubah</strong> (<code>evaluasi/form/{id}</code>). Daftar mengikuti format
+                            Lampiran 3.b: kolom Keputusan di kanan Pemilik Risiko dan PR (prioritas) dari urutan
+                            skor residual tertinggi; Band, Status Review, TW, dan Eskalasi hanya disembunyikan
+                            dari daftar/PDF &mdash; datanya tetap ada dan tampil di Detail/form. Evaluasi membandingkan
+                            <strong>residual</strong> dengan <strong>kriteria risiko</strong> (level dan
+                            appetite/tolerance) sesuai materi CRMO/ISO 31000 Klausa 6.6.
                         </p>
+                        <div class="border rounded bg-light p-2 mb-2">
+                            <strong><i class="fas fa-user-shield"></i> Keputusan ditetapkan Administrator/Tim Satgas:</strong>
+                            skor yang dievaluasi adalah <strong>residual</strong> (read-only), lalu
+                            dibandingkan dengan kriteria/ambang. Evaluasi <strong>tidak membuat skor baru</strong>.
+                            <strong>UPK/PIC hanya melihat</strong> hasilnya; tidak dapat mengubahnya.
+                        </div>
+                        <div class="border rounded bg-light p-2 mb-2">
+                            <strong><i class="fas fa-lock"></i> Prasyarat Tahap 4:</strong>
+                            evaluasi baru aktif setelah residual berstatus
+                            <span class="badge badge-success">DISETUJUI</span> Administrator.
+                            Bila masih menunggu verifikasi, tombol berubah menjadi
+                            <span class="badge badge-warning">Menunggu verifikasi</span>;
+                            bila residual belum diisi menjadi <span class="badge badge-warning">Analisa</span>;
+                            bila periode dikunci menjadi <span class="badge badge-secondary">Terkunci</span>.
+                            UPK/PIC hanya melihat unitnya sendiri; role lintas unit melihat semua unit dan
+                            Auditor/Keuangan/Publik membuka form dalam mode baca.
+                        </div>
+                        <p class="mb-2">Pengisian otomatis/guardrail:</p>
                         <ol class="mb-2">
-                            <li><strong>Nilai Evaluasi = skor RESIDUAL</strong> (tidak bisa diisi bebas &mdash; sesuai QRMO slide 39)</li>
                             <li>
-                                <strong>Level &amp; rekomendasi aksi (band)</strong> dihitung dari skala aktif:
+                                <strong>Skor residual</strong> ditampilkan <strong>read-only</strong>
+                                sebagai dasar evaluasi (bukan isian)
+                            </li>
+                            <li>
+                                <strong>Level &amp; rekomendasi aksi (band)</strong> dihitung dari
+                                <strong>skor residual</strong> pada skala aktif:
                                 <ul class="mb-1">
                                     <?php foreach ($band as $b) : ?>
                                         <li>
@@ -933,7 +1039,8 @@ $strip = $alur;
                                         </li>
                                     <?php endforeach; ?>
                                 </ul>
-                                (Rendah &rarr; Accept, Sedang &rarr; Monitor, Tinggi &rarr; Treat pada skala baku)
+                                (skala baku: Sangat Rendah &rarr; Accept, Rendah &rarr; Accept,
+                                Sedang &rarr; Monitor, Tinggi &rarr; Treat, Sangat Tinggi &rarr; Treat)
                             </li>
                             <li>
                                 <strong>Keputusan</strong>: pilih sesuai rekomendasi, atau pilih lain &rarr;
@@ -941,7 +1048,11 @@ $strip = $alur;
                                 Jika beda dari rekomendasi &rarr; otomatis ditandai <strong>PERLU_REVIEW</strong>
                                 (lihat tabel arti keputusan di bawah).
                             </li>
-                            <li>Eskalasi: centang bila perlu eskalasi ke pimpinan, pilih <code>eskalasi_ke</code></li>
+                            <li>
+                                <strong>Eskalasi wajib</strong> untuk keputusan <code>Escalate</code>:
+                                centang <strong>Perlu Eskalasi</strong> dan isi <strong>Eskalasi ke</strong>.
+                                Tanpa itu evaluasi <strong>tidak dapat disimpan</strong>.
+                            </li>
                             <li>TW &amp; tanggal evaluasi &rarr; <strong>Simpan</strong></li>
                         </ol>
 
@@ -987,23 +1098,31 @@ $strip = $alur;
                                         <td>Di luar kewenangan unit &mdash; keputusan diserahkan ke atasan.</td>
                                         <td>Skor melewati batas eskalasi kategori, berdampak lintas unit/strategis,
                                             atau butuh keputusan Direksi/Komite. <em>Contoh: skor 22, batas 15.</em></td>
-                                        <td>Centang <strong>Perlu Eskalasi</strong> + isi <strong>Eskalasi ke</strong> agar muncul di
-                                            kartu &ldquo;Risiko Perlu Eskalasi&rdquo; dashboard; rencana perlakuan tetap disusun.</td>
+                                        <td>Wajib <strong>centang Perlu Eskalasi</strong> + isi <strong>Eskalasi ke</strong>
+                                            agar tersimpan dan muncul di kartu &ldquo;Risiko Perlu Eskalasi&rdquo;
+                                            dashboard; rencana perlakuan tetap disusun.</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
                         <p class="mb-2">
-                            <strong>Band hanya saran otomatis</strong> dari skor residual; keputusan boleh berbeda
-                            asalkan alasannya jelas. <strong>Alasan wajib diisi</strong> &mdash; mis.
+                            <strong>Band hanya saran otomatis</strong> dari skor residual;
+                            keputusan boleh berbeda asalkan alasannya jelas. Evaluasi tidak membuat
+                            nilai baru &mdash; yang ditetapkan hanyalah keputusan.
+                            <strong>Alasan wajib diisi</strong> &mdash; mis.
                             <em>&ldquo;Skor 18 melebihi appetite 15 dan menyangkut 25 sumur bor.&rdquo;</em>
-                            <code>Escalate</code> tanpa mencentang <strong>Perlu Eskalasi</strong> tidak muncul di dashboard.
+                            Keputusan <code>Escalate</code> <strong>wajib</strong> mencentang
+                            <strong>Perlu Eskalasi</strong> dan mengisi <strong>Eskalasi ke</strong>;
+                            tanpa itu evaluasi tidak dapat disimpan.
                         </p>
 
-                        <p class="mb-1"><strong>Review override</strong> (khusus Administrator/Auditor):</p>
+                        <p class="mb-1"><strong>Review override</strong> (Administrator/Auditor):</p>
                         <p class="mb-2">
                             Daftar evaluasi &rarr; filter <strong>Status Review = Perlu Review</strong> &rarr;
                             klik <strong>Review</strong> &rarr; beri catatan &rarr; <strong>Tandai Ditinjau</strong>.
+                            Hanya status <span class="badge badge-warning">PERLU_REVIEW</span> yang dapat ditinjau;
+                            evaluasi <span class="badge badge-secondary">SESUAI</span> atau
+                            <span class="badge badge-success">DITINJAU</span> tidak dapat ditinjau ulang.
                             Saat ini <strong><?= (int) $rekap['perlu_review'] ?></strong> menunggu tinjauan
                             (dari <?= (int) $rekap['evaluasi'] ?> evaluasi).
                         </p>
@@ -1022,7 +1141,14 @@ $strip = $alur;
                     <div class="card-body small">
                         <p class="mb-2">
                             Menu: <a href="<?= base_url('manrisk/perlakuan') ?>">Perlakuan &rarr; Tambah</a>.
-                            Wajib untuk risiko berkeputusan Treat/Escalate.
+                            Wajib untuk risiko berkeputusan Treat/Escalate. Rencana hanya dapat disimpan
+                            <strong>setelah risiko dievaluasi</strong>; strategi dipilih sadar, bukan otomatis REDUCE.
+                        </p>
+                        <p class="mb-2">
+                            <strong>Siapa mengisi?</strong> UPK/PIC (risk owner) menyusun usulan perlakuan;
+                            <strong>Administrator/Tim Satgas MR</strong> memverifikasi agar selaras dengan
+                            appetite, kebijakan MR, dan RKAP. Verifikasi tetap bagian dari Tahap 6
+                            (ISO 31000 Klausa 6.7), bukan tahap baru.
                         </p>
 
                         <div class="table-responsive">
@@ -1035,50 +1161,104 @@ $strip = $alur;
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td>Strategi</td>
-                                        <td><strong>Avoid / Reduce / Share / Accept</strong></td>
+                                        <td>Strategi <span class="text-danger">*</span></td>
+                                        <td><strong>Avoid / Reduce / Share / Accept</strong> &mdash;
+                                            ACCEPT tidak tersedia bila keputusan evaluasi Treat/Escalate</td>
                                     </tr>
                                     <tr>
-                                        <td>Alasan Strategi</td>
-                                        <td>kenapa strategi itu dipilih</td>
+                                        <td>Alasan Strategi <span class="text-danger">*</span></td>
+                                        <td>kenapa strategi itu dipilih; sesuaikan dengan sifat risiko</td>
                                     </tr>
                                     <tr>
-                                        <td>Uraian Tindakan</td>
+                                        <td>Uraian Tindakan <span class="text-danger">*</span></td>
                                         <td>aksi konkret, mis. &ldquo;preventive maintenance pipa + pemasangan pressure sensor&rdquo;</td>
                                     </tr>
                                     <tr>
-                                        <td>Indikator Sukses</td>
+                                        <td>Indikator Sukses <span class="text-danger">*</span></td>
                                         <td>ukuran keberhasilan</td>
                                     </tr>
                                     <tr>
+                                        <td>Output / Hasil</td>
+                                        <td>hasil nyata setelah tindakan dijalankan (Formulir 4 BPKP; opsional)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Target Residual</td>
+                                        <td>L &times; D setelah perlakuan; nilai &amp; level dihitung otomatis
+                                            (opsional, kosongkan bila belum ditetapkan)</td>
+                                    </tr>
+                                    <tr>
                                         <td>Sumber Daya</td>
-                                        <td>SDM, alat, anggaran</td>
+                                        <td>SDM, alat, anggaran (opsional)</td>
                                     </tr>
                                     <tr>
                                         <td>Anggaran Biaya</td>
-                                        <td>Rp</td>
+                                        <td>Rp (opsional); <code>25.000.000</code>, <code>25000000</code>,
+                                            <code>25,000,000</code>, atau <code>1.234,56</code> diterima</td>
                                     </tr>
                                     <tr>
-                                        <td>Jadwal</td>
-                                        <td>Mulai &ndash; Selesai</td>
+                                        <td>Jadwal <span class="text-danger">*</span></td>
+                                        <td>Mulai &ndash; Selesai; selesai tidak boleh mendahului mulai</td>
                                     </tr>
                                     <tr>
-                                        <td>PIC</td>
+                                        <td>PIC <span class="text-danger">*</span></td>
                                         <td>pelaksana</td>
                                     </tr>
                                     <tr>
                                         <td><strong>Status Laksana</strong></td>
-                                        <td><strong>BELUM &rarr; DALAM_PROSES &rarr; SELESAI</strong></td>
+                                        <td><strong>BELUM &rarr; DALAM_PROSES &rarr; SELESAI</strong>;
+                                            dapat diperbarui dari Monitoring</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
 
+                        <div class="border rounded bg-light p-2 mb-2">
+                            <strong>Alur verifikasi:</strong>
+                            <span class="badge badge-secondary">DRAFT</span> &rarr;
+                            <span class="badge badge-warning">DIAJUKAN</span> &rarr;
+                            <span class="badge badge-success">DISETUJUI</span> /
+                            <span class="badge badge-danger">DITOLAK</span>.
+                            Hanya <strong>Administrator/Tim Satgas</strong> yang memutuskan; penolakan wajib catatan.
+                            Perubahan rencana yang sudah diajukan/disetujui kembali ke <strong>DRAFT</strong>.
+                            UPK/PIC hanya mengubah unitnya sendiri; Auditor/SPI, Keuangan, dan Publik membaca saja.
+                            Saat periode Penanganan Risiko dikunci, form tampil baca-saja.
+                        </div>
+
+                        <p class="mb-2">
+                            <strong>Pengajuan oleh unit:</strong> simpan <em>DRAFT</em> lalu tekan
+                            <strong>Ajukan Verifikasi</strong>. Unit dapat <strong>Tarik Pengajuan</strong>
+                            selama Administrator belum memutuskan. Administrator boleh membantu menyimpan
+                            DRAFT (ditandai <em>Disiapkan Administrator</em>) dan, dalam kondisi darurat,
+                            mengajukan <strong>atas nama unit</strong> dengan catatan alasan wajib.
+                        </p>
+
+                        <p class="mb-2">
+                            <strong>Tampilan daftar (Lampiran 4 BPKP):</strong> kolomnya ID Risiko, Deskripsi/
+                            Peristiwa Risiko, Level Risiko (Current dari residual Analisa / Controlled dari
+                            target residual form, opsional sepasang), Perlakuan Risiko, Opsi Perlakuan,
+                            Rencana Aksi, Output/Hasil (opsional), Jadwal, dan Penanggung Jawab.
+                            Anggaran, Status Pelaksanaan/Verifikasi, dan Keputusan Evaluasi hanya tampil di
+                            form/filter/rekap/<strong>Detail</strong> (baca-saja, terpisah dari <strong>Ubah</strong>) &mdash;
+                            tidak di daftar/PDF. Toolbar hanya satu tombol <strong>Cetak</strong> (PDF Lampiran 4).
+                            Risiko yang sudah dievaluasi tetapi belum punya rencana muncul sebagai baris
+                            <em>Belum ada rencana</em> di dalam tabel. Filter <strong>Verifikasi &rarr; Belum ada rencana</strong>
+                            menampilkan hanya baris tersebut.
+                            Administrator membuka antrean lewat tombol <strong>Antrean Verifikasi</strong> di
+                            halaman Perlakuan, lalu <strong>Kembali ke Perlakuan</strong> untuk daftar penuh.
+                            Aksi mengikuti status: <strong>DRAFT</strong> = &ldquo;Menunggu pengajuan unit&rdquo;;
+                            <strong>DIAJUKAN</strong> = tombol <strong>Verifikasi</strong> dan <strong>Setujui</strong>;
+                            <strong>DISETUJUI</strong> = <strong>Buka</strong>.
+                        </p>
+
                         <ul class="mb-2">
                             <li>Setiap risiko berkeputusan Treat/Escalate punya rencana perlakuan</li>
+                            <li>Rencana lengkap: alasan, uraian, indikator, PIC, dan jadwal
+                                (output/hasil &amp; target residual boleh ditambahkan bila sudah ada)</li>
+                            <li>Rencana sudah <strong>DISETUJUI</strong> Administrator</li>
                             <li>Status diperbarui berkala (bukan selamanya BELUM)</li>
                             <li>Saat ini: <?= (int) $rekap['perlakuan'] ?> perlakuan,
-                                <strong><?= (int) $rekap['perlakuan_belum'] ?> masih status BELUM</strong>
+                                <strong><?= (int) $rekap['perlakuan_disetujui'] ?> disetujui</strong>,
+                                <?= (int) $rekap['perlakuan_belum'] ?> masih status BELUM
                             </li>
                         </ul>
                         <a href="<?= base_url('manrisk/perlakuan') ?>" class="btn btn-sm btn-primary">
@@ -1228,7 +1408,12 @@ $strip = $alur;
                     </div>
                     <div class="card-body small">
                         <h6 class="mb-2">7a. Monitoring (tiap triwulan)</h6>
-                        <p class="mb-2">Menu: <a href="<?= base_url('manrisk/monitoring') ?>">Monitoring &rarr; Tambah</a></p>
+                        <p class="mb-2">Menu: <a href="<?= base_url('manrisk/monitoring') ?>">Monitoring &rarr; Tambah</a>.
+                            Daftar memakai <strong>Peristiwa Risiko</strong> serta PR, Tren+Level, Penanggung Jawab,
+                            dan Jadwal. Ada dua tombol cetak PDF 11 kolom (Lampiran 5): <strong>Cetak Triwulan</strong>
+                            (5.a) dan <strong>Cetak Tahunan</strong> (5.b, parameter <code>jenis=tahunan</code>). Catatan apa adanya:
+                            kedua PDF saat ini memakai catatan monitoring terakhir per risiko, bukan filter per TW
+                            terpilih dan bukan rekap 4 TW.</p>
 
                         <div class="table-responsive">
                             <table class="table table-bordered table-sm mb-2">
@@ -1328,7 +1513,13 @@ $strip = $alur;
                     <div class="card-body small">
                         <p class="mb-2">
                             Menu: <a href="<?= base_url('manrisk/laporan') ?>">Laporan</a>
-                            &mdash; 4 jenis: Operasional, Manajemen, Dewan Pengawas, Tahunan.
+                            &mdash; 4 jenis existing: Operasional, Manajemen, Dewan Pengawas, Tahunan. Padanan materi:
+                            BPKP 07 (register+peta, profil risiko &amp; pelaksanaan MR semesteran setara TW2/TW4, tahunan)
+                            dan CRMO (Profil Satuan Organisasi, Profil Perusahaan, Monitoring Perlakuan Risiko per TW;
+                            akhir tahun menjadi kelengkapan Laporan Tahunan). Klasifikasi itu dipetakan sebagai
+                            label/isi pada jenis existing &mdash; tanpa jenis/field baru. PDF menampilkan padanan materi,
+                            memakai Peristiwa Risiko, lampiran Monitoring lengkap (Skor Lama&rarr;Baru, Tren, Kontrol Efektif,
+                            Sebab Perubahan, Perlu Reassess), dan label <em>Periode Tahun</em> untuk jenis Tahunan.
                         </p>
 
                         <p class="mb-1"><strong>Langkah cetak laporan:</strong></p>
@@ -1373,12 +1564,14 @@ $strip = $alur;
                             <li>&#9744; <strong>Lingkup</strong>: status <strong>FINAL</strong>, hasil konsultasi terisi
                                 (<?= (int) $rekap['lingkup_final'] ?>/<?= (int) $rekap['lingkup_total'] ?> FINAL)</li>
                             <li>&#9744; <strong>Register</strong>: setiap risiko terhubung ke minimal 1 objektif</li>
-                            <li>&#9744; <strong>Analisis</strong>: skor inherent + residual terisi, Risk Owner ada</li>
-                            <li>&#9744; <strong>Evaluasi</strong>: nilai = residual;
-                                override sudah ditinjau Admin/Auditor
+                            <li>&#9744; <strong>Analisis</strong>: skor residual terisi, Risk Owner ada
+                                (skor inherent sudah diisi di Register)</li>
+                            <li>&#9744; <strong>Evaluasi</strong>: nilai ditetapkan Admin/Tim Satgas
+                                (default residual); override sudah ditinjau Admin/Auditor
                                 (<?= (int) $rekap['perlu_review'] ?> masih perlu review)</li>
-                            <li>&#9744; <strong>Perlakuan</strong>: status tidak masih semua BELUM
-                                (<?= (int) $rekap['perlakuan_belum'] ?>/<?= (int) $rekap['perlakuan'] ?> masih BELUM)</li>
+                            <li>&#9744; <strong>Perlakuan</strong>: rencana lengkap dan disetujui Administrator
+                                (<?= (int) $rekap['perlakuan_disetujui'] ?>/<?= (int) $rekap['perlakuan'] ?> disetujui;
+                                <?= (int) $rekap['perlakuan_belum'] ?> masih BELUM dilaksanakan)</li>
                             <li>&#9744; <strong>Monitoring</strong>: catatan triwulan terisi
                                 (<?= (int) $rekap['monitoring'] ?> catatan)</li>
                             <li>&#9744; <strong>Laporan</strong>: Susun Laporan Otomatis &rarr; tinjau &rarr; Sahkan &rarr; PDF</li>
@@ -1422,7 +1615,7 @@ $strip = $alur;
                                     </tr>
                                     <tr>
                                         <td>Evaluasi masuk &ldquo;Perlu Review&rdquo;</td>
-                                        <td>Keputusan beda dari band residual</td>
+                                        <td>Keputusan beda dari band (skor residual)</td>
                                         <td>Ditinjau Admin/Auditor lewat menu
                                             <a href="<?= base_url('manrisk/evaluasi') ?>">Evaluasi</a>
                                         </td>

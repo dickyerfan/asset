@@ -9,7 +9,9 @@
 $progres = isset($ringkasan['progres']) ? $ringkasan['progres'] : [];
 $totalPerlakuan = array_sum($progres);
 $selesaiPerlakuan = isset($progres['SELESAI']) ? (int) $progres['SELESAI'] : 0;
-$tinggi = isset($ringkasan['level_residual']['Tinggi']) ? (int) $ringkasan['level_residual']['Tinggi'] : 0;
+$lvlRes = isset($ringkasan['level_residual']) ? $ringkasan['level_residual'] : [];
+$tinggi = (int) (isset($lvlRes['Sangat Tinggi']) ? $lvlRes['Sangat Tinggi'] : 0)
+    + (int) (isset($lvlRes['Tinggi']) ? $lvlRes['Tinggi'] : 0);
 $totalRisiko = isset($ringkasan['total_risiko']) ? (int) $ringkasan['total_risiko'] : 0;
 ?>
 <section class="content">
@@ -35,7 +37,7 @@ $totalRisiko = isset($ringkasan['total_risiko']) ? (int) $ringkasan['total_risik
                 <div class="small-box bg-danger">
                     <div class="inner">
                         <h3><?= $tinggi ?></h3>
-                        <p>Risiko Residual Tinggi</p>
+                        <p>Risiko Residual Tinggi/Sangat Tinggi</p>
                     </div>
                     <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
                 </div>
@@ -90,6 +92,12 @@ $totalRisiko = isset($ringkasan['total_risiko']) ? (int) $ringkasan['total_risik
                 <?php endif; ?>
             </div>
         </div>
+
+        <?php if ($totalRisiko === 0) : ?>
+            <div class="alert alert-info">
+                Belum ada risiko yang ditandai diproses. Tandai di <a href="<?= base_url('manrisk/register') ?>">Register</a> agar laporan dapat disusun.
+            </div>
+        <?php endif; ?>
 
         <!-- ============== SUSUN OTOMATIS ============== -->
         <?php if ($boleh_tulis) : ?>

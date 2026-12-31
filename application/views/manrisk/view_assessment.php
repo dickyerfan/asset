@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Risk Assessment — rekap 14 kolom contoh CRMO Perpamsi halaman 37,
+ * Risk Assessment — rekap 19 kolom (identifikasi s.d. Current/Target residual),
  * ditambah kolom Keputusan dari tahap Evaluasi.
  *
  * Halaman hanya-baca. Seluruh isi berasal dari Register, Analisis,
@@ -53,7 +53,7 @@ $bersih = array_filter($filter, function ($v) {
     return $v !== '' && $v !== null;
 });
 $qs = http_build_query($bersih);
-$cetakUrl = base_url('manrisk/assessment/cetak') . ($qs !== '' ? '?' . $qs : '');
+$cetakUrl = base_url('manrisk/assessment/cetak_pdf') . ($qs !== '' ? '?' . $qs : '');
 $eksporUrl = base_url('manrisk/assessment/ekspor') . ($qs !== '' ? '?' . $qs : '');
 ?>
 <section class="content">
@@ -78,7 +78,7 @@ $eksporUrl = base_url('manrisk/assessment/ekspor') . ($qs !== '' ? '?' . $qs : '
                     <?php endif; ?>
 
                     <div class="form-group mr-2 mb-2">
-                        <label for="f_level" class="mr-2">Tingkat</label>
+                        <label for="f_level" class="mr-2">Tingkat Residual</label>
                         <select name="level" id="f_level" class="form-control">
                             <option value="">Semua</option>
                             <?php foreach ($tingkat as $t) : ?>
@@ -125,8 +125,8 @@ $eksporUrl = base_url('manrisk/assessment/ekspor') . ($qs !== '' ? '?' . $qs : '
                 </small> -->
             </div>
             <div class="col-md-4 text-md-right">
-                <a href="<?= $cetakUrl ?>" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-print"></i> Cetak / PDF
+                <a href="<?= $cetakUrl ?>" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm" title="Buka PDF A4 landscape (Dompdf)">
+                    <i class="fas fa-file-pdf"></i> Cetak / PDF
                 </a>
                 <a href="<?= $eksporUrl ?>" class="btn btn-outline-success btn-sm">
                     <i class="fas fa-file-csv"></i> Ekspor Excel
@@ -176,18 +176,22 @@ $eksporUrl = base_url('manrisk/assessment/ekspor') . ($qs !== '' ? '?' . $qs : '
                             <th style="min-width:210px">Rencana Pengendalian &amp; Penanganan</th>
                             <th style="min-width:150px">Deskripsi Biaya Mitigasi</th>
                             <th style="min-width:130px">PIC</th>
-                            <th class="text-center" style="min-width:36px">K</th>
-                            <th class="text-center" style="min-width:36px">D</th>
-                            <th class="text-center" style="min-width:48px">Nilai</th>
-                            <th class="text-center" style="min-width:95px">Tingkat Risiko</th>
+                            <th class="text-center" style="min-width:36px">K<br><small>Current</small></th>
+                            <th class="text-center" style="min-width:36px">D<br><small>Current</small></th>
+                            <th class="text-center" style="min-width:48px">Nilai<br><small>Current</small></th>
+                            <th class="text-center" style="min-width:95px">Tingkat<br><small>Current</small></th>
+                            <th class="text-center" style="min-width:36px">K<br><small>Target</small></th>
+                            <th class="text-center" style="min-width:36px">D<br><small>Target</small></th>
+                            <th class="text-center" style="min-width:48px">Nilai<br><small>Target</small></th>
+                            <th class="text-center" style="min-width:95px">Tingkat<br><small>Target</small></th>
                             <th class="text-center" style="min-width:90px">Keputusan</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (!$daftar) : ?>
                             <tr>
-                                <td colspan="15" class="text-center text-muted py-4">
-                                    Tidak ada risiko yang cocok dengan filter.
+                                <td colspan="19" class="text-center text-muted py-4">
+                                    Tidak ada risiko yang ditandai diproses (atau tidak sesuai filter). <a href="<?= base_url('manrisk/register') ?>">Tandai di Register</a>.
                                 </td>
                             </tr>
                         <?php endif; ?>
@@ -206,20 +210,31 @@ $eksporUrl = base_url('manrisk/assessment/ekspor') . ($qs !== '' ? '?' . $qs : '
                                         <br><small class="text-muted">Objektif: <?= $barisTeks($r->objektif) ?></small>
                                     <?php endif; ?>
                                 </td>
-                                <td><?= html_escape($r->risiko) ?></td>
+                                <td><?= html_escape($r->peristiwa_risiko) ?></td>
                                 <td><small><?= $barisTeks($r->sumber_risiko) ?></small></td>
                                 <td><small><?= $barisTeks($r->penyebab) ?></small></td>
                                 <td><small><?= $barisTeks($r->dampak) ?></small></td>
                                 <td>
                                     <?php if (trim((string) $r->kontrol_uraian) !== '') : ?>
-                                        <small class="text-muted d-block">Kontrol saat ini:</small>
+                                        <small class="text-muted d-block">Kontrol saat ini:
+                                            <?php if (!empty($r->kontrol_efektivitas)) : ?>
+                                                <?php $ef = $r->kontrol_efektivitas; ?>
+                                                <span class="badge <?= $ef === 'E' ? 'badge-success' : ($ef === 'KE' ? 'badge-warning' : 'badge-danger') ?>">
+                                                    <?= $ef === 'E' ? 'Efektif (E)' : ($ef === 'KE' ? 'Kurang Efektif (KE)' : 'Tidak Efektif (TE)') ?>
+                                                </span>
+                                            <?php endif; ?>
+                                        </small>
                                         <small><?= $barisTeks($r->kontrol_uraian) ?></small>
                                     <?php endif; ?>
                                     <?php if (trim((string) $r->uraian_tindakan) !== '') : ?>
                                         <small class="text-muted d-block <?= trim((string) $r->kontrol_uraian) !== '' ? 'mt-1' : '' ?>">Rencana:</small>
                                         <small><?= $barisTeks($r->uraian_tindakan) ?></small>
                                     <?php endif; ?>
-                                    <?php if (trim((string) $r->kontrol_uraian) === '' && trim((string) $r->uraian_tindakan) === '') : ?>
+                                    <?php if (trim((string) $r->output_hasil) !== '') : ?>
+                                        <small class="text-muted d-block mt-1">Output/Hasil:</small>
+                                        <small><?= $barisTeks($r->output_hasil) ?></small>
+                                    <?php endif; ?>
+                                    <?php if (trim((string) $r->kontrol_uraian) === '' && trim((string) $r->uraian_tindakan) === '' && trim((string) $r->output_hasil) === '') : ?>
                                         <span class="text-muted">&mdash;</span>
                                     <?php endif; ?>
                                 </td>
@@ -234,10 +249,14 @@ $eksporUrl = base_url('manrisk/assessment/ekspor') . ($qs !== '' ? '?' . $qs : '
                                         <span class="text-muted">&mdash;</span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="text-center"><?= $r->inherent_l !== null ? (int) $r->inherent_l : '<span class="text-muted">&mdash;</span>' ?></td>
-                                <td class="text-center"><?= $r->inherent_d !== null ? (int) $r->inherent_d : '<span class="text-muted">&mdash;</span>' ?></td>
-                                <td class="text-center"><strong><?= $r->nilai_inherent !== null ? (int) $r->nilai_inherent : '<span class="text-muted">&mdash;</span>' ?></strong></td>
-                                <td class="text-center"><?= $badge($r->level_inherent) ?></td>
+                                <td class="text-center"><?= $r->residual_l !== null ? (int) $r->residual_l : '<span class="text-muted">&mdash;</span>' ?></td>
+                                <td class="text-center"><?= $r->residual_d !== null ? (int) $r->residual_d : '<span class="text-muted">&mdash;</span>' ?></td>
+                                <td class="text-center"><strong><?= $r->nilai_residual !== null ? (int) $r->nilai_residual : '<span class="text-muted">&mdash;</span>' ?></strong></td>
+                                <td class="text-center"><?= $badge($r->level_residual) ?></td>
+                                <td class="text-center"><?= $r->target_l !== null ? (int) $r->target_l : '<span class="text-muted">&mdash;</span>' ?></td>
+                                <td class="text-center"><?= $r->target_d !== null ? (int) $r->target_d : '<span class="text-muted">&mdash;</span>' ?></td>
+                                <td class="text-center"><strong><?= $r->target_nilai !== null ? (int) $r->target_nilai : '<span class="text-muted">&mdash;</span>' ?></strong></td>
+                                <td class="text-center"><?= $badge($r->target_level) ?></td>
                                 <td class="text-center"><?= $badgeKeputusan($r->keputusan) ?></td>
                             </tr>
                         <?php endforeach; ?>

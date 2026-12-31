@@ -12,6 +12,30 @@ $e = function ($k, $default = '') use ($risiko) {
     return set_value($k, $default);
 };
 $isEdit = $risiko !== null;
+$analisa = isset($analisa) ? $analisa : null;
+
+/**
+ * Nilai inherent berasal dari mri_analisa, bukan dari mri_register.
+ * Dipisahkan dari $e agar tidak tertukar dengan kolom identifikasi.
+ */
+$eIn = function ($k, $default = '') use ($analisa) {
+    if ($analisa && isset($analisa->{$k}) && $analisa->{$k} !== null && $analisa->{$k} !== '') {
+        return set_value($k, $analisa->{$k});
+    }
+    return set_value($k, $default);
+};
+
+/** Peta level untuk pratinjau skor inherent di sisi klien. */
+$petaJson = [];
+foreach ($tingkat as $t) {
+    $petaJson[] = [
+        'nama'  => $t->nama_tingkat,
+        'min'   => (int) $t->skor_min,
+        'max'   => (int) $t->skor_max,
+        'warna' => $t->warna,
+        'aksi'  => $t->aksi,
+    ];
+}
 
 /**
  * Nilai Sasaran/KPI saat ini (bisa dari data lama, bisa juga dari POST ulang
@@ -48,13 +72,34 @@ $angkaRkap = function ($v) {
 
             <?= form_open('manrisk/register/form' . ($isEdit ? '/' . $risiko->id_register : ''), 'id="form-register"') ?>
 
-            <?php if (validation_errors()) : ?>
+            <?php if (validation_errors() || !empty($error_dampak)) : ?>
                 <div class="card-body pb-0">
-                    <div class="alert alert-danger mb-0"><?= validation_errors() ?></div>
+                    <div class="alert alert-danger mb-0">
+                        <?= validation_errors() ?>
+                        <?php if (!empty($error_dampak)) : ?>
+                            <div><?= html_escape($error_dampak) ?></div>
+                        <?php endif; ?>
+                    </div>
                 </div>
             <?php endif; ?>
 
             <div class="card-body">
+
+                <?php if (isset($status_inherent) && $status_inherent === 'DITOLAK') : ?>
+                    <div class="callout callout-danger py-2">
+                        <strong><i class="fas fa-exclamation-circle"></i> Verifikasi sebelumnya ditolak.</strong>
+                        <div class="small mt-1">
+                            Catatan Administrator:
+                            <em><?= $analisa ? nl2br(html_escape($analisa->catatan_inherent ?: '-')) : '-' ?></em>
+                        </div>
+                        <div class="small mt-1">Perbaiki data di bawah, simpan, lalu ajukan verifikasi ulang dari halaman detail.</div>
+                    </div>
+                <?php elseif (isset($status_inherent) && $status_inherent === 'DRAFT' && $analisa) : ?>
+                    <div class="callout callout-secondary py-2">
+                        <small><i class="fas fa-info-circle"></i> Data masih <strong>draft</strong>. Setelah disimpan,
+                            ajukan verifikasi dari halaman detail agar Administrator dapat memeriksa identifikasi + inherent.</small>
+                    </div>
+                <?php endif; ?>
 
                 <!-- ================= IDENTIFIKASI ================= -->
                 <h6 class="text-primary border-bottom pb-1 mb-3">
@@ -63,10 +108,17 @@ $angkaRkap = function ($v) {
 
                 <div class="form-row">
                     <div class="form-group col-md-2">
-                        <label for="segmen">Segmen Kode <span class="text-danger">*</span></label>
+                        <label for="segmen">Kode Bidang <span class="text-danger">*</span></label>
                         <select name="segmen" id="segmen" class="form-control">
-                            <?php foreach ($segmen_list as $s) : ?>
-                                <option value="<?= html_escape($s) ?>" <?= $s === $segmen_terpilih ? 'selected' : '' ?>><?= html_escape($s) ?></option>
+                            <?php
+                            $segmenLabel = [
+                                'OPR'  => 'Operasional', 'KEU'  => 'Keuangan', 'GOV'  => 'Governance',
+                                'HR'   => 'SDM', 'IT'   => 'Teknologi Informasi', 'K3'   => 'K3',
+                                'EXT'  => 'Eksternal', 'PEL'  => 'Pelanggan', 'REG'  => 'Regulasi',
+                                'AMDK' => 'AMDK',
+                            ];
+                            foreach ($segmen_list as $s) : ?>
+                                <option value="<?= html_escape($s) ?>" <?= $s === $segmen_terpilih ? 'selected' : '' ?>><?= html_escape($s) ?><?= isset($segmenLabel[$s]) ? ' / ' . html_escape($segmenLabel[$s]) : '' ?></option>
                             <?php endforeach; ?>
                             <?php if (!in_array($segmen_terpilih, $segmen_list, true)) : ?>
                                 <option value="<?= html_escape($segmen_terpilih) ?>" selected><?= html_escape($segmen_terpilih) ?></option>
@@ -82,7 +134,7 @@ $angkaRkap = function ($v) {
                         <label for="kode_risiko">Kode Risiko <span class="text-danger">*</span></label>
                         <input type="text" name="kode_risiko" id="kode_risiko"
                                class="form-control" maxlength="30" required
-                               placeholder="IJT-OPR-01" value="<?= $e('kode_risiko', html_escape($saran_kode)) ?>">
+                               placeholder="RS.01.OPR.2027" value="<?= $e('kode_risiko', html_escape($saran_kode)) ?>">
                         <small class="text-muted">Terisi otomatis dari segmen + urut. Harus unik.</small>
                     </div>
                     <div class="form-group col-md-1">
@@ -105,9 +157,9 @@ $angkaRkap = function ($v) {
                         <select name="id_upk" id="id_upk" class="form-control" required>
                             <option value="">— pilih unit —</option>
                             <?php foreach ($unit_list as $u) : ?>
-                                <?php if (!$akses_semua && (int) $u->id_bagian !== (int) $this->session->userdata('id_bagian')) continue; ?>
+                                <?php if (!$akses_semua && (!empty($unit_paksa) && (int) $u->id_bagian !== (int) $unit_paksa)) continue; ?>
                                 <option value="<?= $u->id_bagian ?>"
-                                    <?= (string) $e('id_upk', $akses_semua ? '' : (string) $this->session->userdata('id_bagian')) === (string) $u->id_bagian ? 'selected' : '' ?>>
+                                    <?= (string) $e('id_upk', $akses_semua ? '' : (string) $unit_paksa) === (string) $u->id_bagian ? 'selected' : '' ?>>
                                     <?= html_escape($u->nama_bagian) ?>
                                 </option>
                             <?php endforeach; ?>
@@ -121,10 +173,21 @@ $angkaRkap = function ($v) {
                             <?php foreach ($kategori_list as $k) : ?>
                                 <option value="<?= $k->id_kategori ?>"
                                         data-deskripsi="<?= html_escape(isset($k->deskripsi_kat) ? $k->deskripsi_kat : '') ?>"
+                                        <?php
+                                        $kodeBpkp = '';
+                                        if (!empty($k->kode_legacy)) {
+                                            $parts = explode(',', (string) $k->kode_legacy);
+                                            $kodeBpkp = trim($parts[0]);
+                                        }
+                                        if ($kodeBpkp === '') {
+                                            $kodeBpkp = isset($k->kode_kat) ? $k->kode_kat : '';
+                                        }
+                                        ?>
+                                        data-kode="<?= html_escape($kodeBpkp) ?>"
                                         data-contoh="<?= html_escape(isset($k->contoh_kat) ? $k->contoh_kat : '') ?>"
                                         <?= (string) $e('id_kategori') === (string) $k->id_kategori ? 'selected' : '' ?>>
                                     <?php $kodeKat = isset($k->kode_kat) ? trim($k->kode_kat) : ''; ?>
-                                    <?= $kodeKat !== '' ? html_escape($kodeKat) . ' — ' : '' ?><?= html_escape($k->nama_kat) ?>
+                                    <?= $kodeKat !== '' ? html_escape($kodeKat) . ' — ' : '' ?><?= html_escape(!empty($k->nama_alias) ? $k->nama_alias : $k->nama_kat) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -150,7 +213,7 @@ $angkaRkap = function ($v) {
                        role="button" aria-expanded="false" aria-controls="penjelasan-kode"
                        style="text-decoration:none">
                         <i class="fas fa-info-circle"></i>
-                        Apa arti kode risiko <code>IJT-SEG-NN</code>?
+                        Apa arti kode risiko <code>KAT.NN.BIDANG.TAHUN</code>?
                         <i class="fas fa-chevron-down ml-1" id="chev-penjelasan-kode"></i>
                     </a>
                     <div class="collapse mt-2" id="penjelasan-kode">
@@ -158,10 +221,11 @@ $angkaRkap = function ($v) {
                             <p class="mb-1">
                                 <i class="fas fa-info-circle text-primary"></i>
                                 <strong>Arti kode risiko:</strong>
-                                <code>IJT-SEG-NN</code> &mdash;
-                                <code>IJT</code> = <strong>Ijen Tirta</strong> (penanda organisasi, selalu tetap),
-                                <code>SEG</code> = segmen/tema risiko,
-                                <code>NN</code> = nomor urut 2 digit di segmen tersebut.
+                                <code>KAT.NN.BIDANG.TAHUN</code> &mdash;
+                                <code>KAT</code> = kode kategori risiko (mengikuti dropdown Kategori),
+                                <code>NN</code> = nomor urut 2 digit pada kategori &amp; bidang tersebut,
+                                <code>BIDANG</code> = kode bidang/unit (mis. OPR, KEU, GOV),
+                                <code>TAHUN</code> = tahun anggaran penilaian.
                             </p>
                             <p class="mb-1">
                                 <strong>Segmen bukan turunan Kategori.</strong>
@@ -255,138 +319,126 @@ $angkaRkap = function ($v) {
                     </div>
                 </div>
 
-                <!-- ================= RUMUSAN ================= -->
+                <!-- ================= PERISTIWA, PENYEBAB & DAMPAK ================= -->
                 <h6 class="text-primary border-bottom pb-1 mb-3 mt-3">
-                    <i class="fas fa-exclamation-triangle"></i> 2. Rumusan Risiko
+                    <i class="fas fa-exclamation-triangle"></i> 2. Peristiwa, Penyebab &amp; Dampak
                 </h6>
-
-                <div class="form-group">
-                    <label for="risiko">Rumusan Risiko <span class="text-danger">*</span></label>
-                    <textarea name="risiko" id="risiko" rows="2" class="form-control" required
-                              placeholder="Kehilangan Pelanggan ..."><?= html_escape($e('risiko')) ?></textarea>
-                    <small class="text-muted">Kalimat utuh: "Jika &lt;penyebab&gt; maka &lt;peristiwa&gt; sehingga &lt;akibat&gt;."</small>
-                </div>
 
                 <div class="form-row">
                     <div class="form-group col-md-6">
                         <label for="peristiwa_risiko">Peristiwa Risiko <span class="text-danger">*</span></label>
-                        <textarea name="peristiwa_risiko" id="peristiwa_risiko" rows="2" class="form-control" required><?= html_escape($e('peristiwa_risiko')) ?></textarea>
+                        <textarea name="peristiwa_risiko" id="peristiwa_risiko" rows="2" class="form-control" required
+                                  placeholder="mis. Kebocoran pipa di jalur distribusi utama"><?= html_escape($e('peristiwa_risiko')) ?></textarea>
                         <small class="text-muted">
-                            <strong>Apa yang terjadi</strong> — bukan penyebab, bukan akibat.
-                            Contoh: <em>"Pipa bocor di jalur distribusi utama"</em>.
+                            <strong>Apa yang terjadi</strong> &mdash; bukan penyebab, bukan akibat.
+                            Tulis ketidaksesuaian <em>kuantitas, kualitas, waktu,</em> atau <em>keamanan</em>.
+                            Jangan menulis kebalikan sasaran (mis. <em>&ldquo;target tidak tercapai&rdquo;</em>).
                         </small>
                     </div>
                     <div class="form-group col-md-6">
-                        <label for="penyebab">Penyebab / Sumber <span class="text-danger">*</span></label>
-                        <textarea name="penyebab" id="penyebab" rows="2" class="form-control" required><?= html_escape($e('penyebab')) ?></textarea>
+                        <label for="penyebab">Penyebab <span class="text-danger">*</span></label>
+                        <textarea name="penyebab" id="penyebab" rows="2" class="form-control" required
+                                  placeholder="mis. Pipa tua, tekanan tidak terkendali, inspeksi belum rutin"><?= html_escape($e('penyebab')) ?></textarea>
                         <small class="text-muted">
-                            <strong>Mengapa bisa terjadi</strong> — akar masalah atau kelemahan kendali.
-                            Contoh: <em>"Pipa tua, tekanan tidak terkendali, inspeksi belum rutin"</em>.
-                        </small>
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group col-md-6">
-                        <label for="sasaran_kpi">Sasaran / KPI RKAP <span class="text-danger">*</span></label>
-                        <select id="sasaran_pilih" class="form-control mb-1"
-                                aria-label="Pilih dari daftar Objektif RKAP">
-                            <option value="">— pilih dari Objektif RKAP (opsional) —</option>
-                            <?php foreach ($objektif_list as $o) : ?>
-                                <option value="<?= (int) $o->id_objektif ?>"
-                                        data-indikator="<?= html_escape($o->indikator) ?>"
-                                        <?= $sasaranCocok === (int) $o->id_objektif ? 'selected' : '' ?>>
-                                    <?= html_escape($o->indikator) ?><?php
-                                        if ($o->nilai_rkap !== null) {
-                                            echo ' — target ' . html_escape($angkaRkap($o->nilai_rkap));
-                                            if ($o->satuan) {
-                                                echo ' ' . html_escape($o->satuan);
-                                            }
-                                        }
-                                        if (!empty($o->nama_bagian)) {
-                                            echo ' · ' . html_escape($o->nama_bagian);
-                                        }
-                                    ?>
-                                </option>
-                            <?php endforeach; ?>
-                            <option value="__manual" <?= $sasaranManual ? 'selected' : '' ?>>
-                                — tulis sendiri (di luar daftar) —
-                            </option>
-                        </select>
-                        <textarea name="sasaran_kpi" id="sasaran_kpi" rows="2" class="form-control" required
-                                  placeholder="mis. Volume Air Terjual (m³) — target 12.500.000 m³"><?= html_escape($sasaranNilai) ?></textarea>
-                        <small class="text-muted">
-                            Pilih dari daftar agar teksnya sama dengan <strong>Objektif RKAP</strong> tahun ini;
-                            isinya otomatis masuk ke kotak di atas dan masih boleh disunting.
-                            Objektif yang dipilih juga otomatis tercentang di bagian
-                            <em>Objektif RKAP Terkait</em>. Bila KPI belum ada di daftar, tulis langsung di kotak.
-                        </small>
-                    </div>
-                    <div class="form-group col-md-6">
-                        <label for="sumber_risiko">Sumber Risiko Tambahan</label>
-                        <input type="text" name="sumber_risiko" id="sumber_risiko" class="form-control"
-                               value="<?= html_escape($e('sumber_risiko')) ?>">
-                        <small class="text-muted">
-                            Bukti atau rujukan yang mendasari risiko ini: riwayat kejadian, temuan audit,
-                            keluhan pelanggan, data tren. Contoh: <em>"Pemadaman listrik 3&times; dalam sebulan terakhir"</em>.
-                        </small>
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group col-md-6">
-                        <label for="indikator_emerging">Indikator Emerging</label>
-                        <input type="text" name="indikator_emerging" id="indikator_emerging" class="form-control"
-                               placeholder="mis. Perubahan regulasi air minum, tren kemarau panjang"
-                               value="<?= html_escape($e('indikator_emerging')) ?>">
-                        <small class="text-muted">
-                            <strong>Sinyal awal / peringatan dini</strong> — gejala perubahan yang
-                            <em>belum</em> menjadi risiko saat ini, tetapi bisa memunculkan risiko baru.
-                            Isi bila sudah terlihat tandanya; kosongkan bila belum ada.
-                            Contoh: <em>"Rencana perubahan tarif", "Musim kemarau diprediksi lebih panjang"</em>.
-                        </small>
-                    </div>
-                    <div class="form-group col-md-6">
-                        <label for="asumsi_bias">Asumsi &amp; Bias</label>
-                        <input type="text" name="asumsi_bias" id="asumsi_bias" class="form-control"
-                               placeholder="mis. Genset diasumsikan selalu siap pakai"
-                               value="<?= html_escape($e('asumsi_bias')) ?>">
-                        <small class="text-muted">
-                            <strong>Asumsi yang dipakai</strong> saat menilai risiko dan
-                            <strong>bias</strong> yang mungkin muncul (mis. terlalu optimistis pada proyeksi).
-                            Menuliskan ini membuat penilaian lebih jujur dan mudah ditinjau ulang.
+                            <strong>Mengapa bisa terjadi</strong> &mdash; akar masalah, bukan gejala.
+                            Bila perlu tanyakan &ldquo;mengapa&rdquo; sampai akar penyebabnya (5 Why).
                         </small>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="kegiatan">Kegiatan / Proses yang Terdampak</label>
-                    <input type="text" name="kegiatan" id="kegiatan" class="form-control"
-                           value="<?= html_escape($e('kegiatan')) ?>">
-                    <small class="text-muted">
-                        Kegiatan/proses yang terkena dampak risiko. Contoh:
-                        <em>"Produksi &amp; distribusi air dari 25 sumur bor"</em>.
-                        Dibiarkan kosong akan diisi otomatis dari Sasaran / KPI.
+                    <label>Dampak <span class="text-danger">*</span>
+                        <small class="text-muted font-weight-normal">(boleh lebih dari satu)</small>
+                    </label>
+                    <div id="daftar-dampak">
+                        <?php
+                        $dampakAwal = [];
+                        foreach ((array) $akibat as $a) {
+                            $jenisAwal = isset($a->jenis) ? $a->jenis : '';
+                            $dampakAwal[] = [
+                                'jenis'  => in_array($jenisAwal, ['Finansial', 'Non-Finansial'], true) ? $jenisAwal : 'Non-Finansial',
+                                'akibat' => isset($a->akibat) ? $a->akibat : '',
+                            ];
+                        }
+                        if (!$dampakAwal) {
+                            $dampakAwal[] = ['jenis' => 'Non-Finansial', 'akibat' => ''];
+                        }
+                        foreach ($dampakAwal as $d) : ?>
+                            <div class="form-row dampak-baris mb-2">
+                                <div class="col-md-3">
+                                    <select name="jenis_akibat[]" class="form-control" aria-label="Jenis dampak">
+                                        <option value="Non-Finansial" <?= $d['jenis'] === 'Non-Finansial' ? 'selected' : '' ?>>Non-Finansial</option>
+                                        <option value="Finansial" <?= $d['jenis'] === 'Finansial' ? 'selected' : '' ?>>Finansial</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-8">
+                                    <input type="text" name="akibat[]" class="form-control dampak-teks"
+                                           placeholder="mis. Distribusi air terganggu"
+                                           value="<?= html_escape($d['akibat']) ?>">
+                                </div>
+                                <div class="col-md-1 text-right">
+                                    <button type="button" class="btn btn-outline-danger btn-sm hapus-dampak" title="Hapus dampak">&times;</button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="tambah-dampak">
+                        <i class="fas fa-plus"></i> Tambah dampak
+                    </button>
+                    <small class="text-muted d-block mt-1">
+                        Dampak = akibat bila peristiwa risiko benar-benar terjadi &mdash; keuangan,
+                        reputasi, kinerja, atau keselamatan. Minimal satu.
                     </small>
                 </div>
 
-                <!-- ================= AKIBAT ================= -->
+                <div class="form-group">
+                    <label>Pernyataan Risiko
+                        <small class="text-muted font-weight-normal">(disusun otomatis)</small>
+                    </label>
+                    <div id="rumusan_preview" class="border rounded bg-light p-3 text-dark">&mdash;</div>
+                    <small class="text-muted">
+                        Tidak perlu diketik. Sistem menyusun:
+                        <em>&ldquo;Apabila {penyebab}, maka {peristiwa}, sehingga {dampak}.&rdquo;</em>
+                    </small>
+                </div>
+
+                <!-- ================= KEGIATAN, TUJUAN & SASARAN ================= -->
                 <h6 class="text-primary border-bottom pb-1 mb-3 mt-3">
-                    <i class="fas fa-bomb"></i> 3. Akibat yang Mungkin Terjadi
+                    <i class="fas fa-flag"></i> 3. Kegiatan, Tujuan &amp; Sasaran
                 </h6>
 
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="kegiatan">Kegiatan / Proses <span class="text-danger">*</span></label>
+                        <input type="text" name="kegiatan" id="kegiatan" class="form-control" required
+                               placeholder="mis. Produksi &amp; distribusi air dari 25 sumur bor"
+                               value="<?= html_escape($e('kegiatan')) ?>">
+                        <small class="text-muted">Kegiatan utama yang terkena risiko (kolom 2 Lampiran 2 BPKP).</small>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="tujuan_kegiatan">Tujuan Kegiatan <span class="text-danger">*</span></label>
+                        <input type="text" name="tujuan_kegiatan" id="tujuan_kegiatan" class="form-control" required
+                               placeholder="mis. Kontinuitas suplai air 24 jam terjamin"
+                               value="<?= html_escape($e('tujuan_kegiatan')) ?>">
+                        <small class="text-muted">
+                            Hasil yang ingin dicapai/dijaga dari kegiatan tersebut (kolom 3).
+                            Berbeda dari Sasaran / KPI yang berupa angka target.
+                        </small>
+                    </div>
+                </div>
+
                 <div class="form-group">
-                    <label for="akibat_baris">Daftar Akibat <small>(satu per baris)</small></label>
-                    <textarea name="akibat_baris" id="akibat_baris" rows="4" class="form-control"
-                              placeholder="Finansial|Kerugian sampai Rp 500 juta&#10;Non-Finansial|Penurunan kepercayaan pelanggan"><?= html_escape(implode("\n", array_map(function ($a) {
-                        return ($a->jenis ?: 'Non-Finansial') . '|' . $a->akibat;
-                    }, $akibat))) ?></textarea>
-                    <small class="text-muted">
-                        <strong>Dampak bila risiko terjadi</strong> — satu akibat per baris.
-                        Format opsional per baris: <code>Jenis|Teks</code>, dengan Jenis
-                        <code>Finansial</code> atau <code>Non-Finansial</code> (bila dihilangkan
-                        otomatis <em>Non-Finansial</em>). Contoh:
-                        <code>Finansial|Kerugian sampai Rp 500 juta</code>.
+                    <label>Sasaran / KPI RKAP <span class="text-danger">*</span>
+                        <small class="text-muted font-weight-normal">(diambil otomatis dari Objektif RKAP terkait di bawah)</small>
+                    </label>
+                    <input type="hidden" name="sasaran_kpi" id="sasaran_kpi" value="<?= html_escape($sasaranNilai) ?>">
+                    <div id="sasaran_preview" class="border rounded bg-light p-2 small text-dark">
+                        <?= $sasaranNilai !== '' ? html_escape($sasaranNilai) : '<span class="text-muted">Belum ada objektif terpilih.</span>' ?>
+                    </div>
+                    <small class="text-muted d-block mt-1">
+                        Sasaran/KPI tidak lagi diketik manual: sistem mengambilnya dari
+                        <strong>Objektif RKAP Terkait</strong> yang dicentang di bawah.
+                        Centang minimal satu objektif agar sasaran terisi.
                     </small>
                 </div>
 
@@ -426,6 +478,7 @@ $angkaRkap = function ($v) {
                                 <div class="custom-control custom-checkbox">
                                     <input type="checkbox" class="custom-control-input" name="objektif[]"
                                            id="obj_<?= (int) $o->id_objektif ?>" value="<?= (int) $o->id_objektif ?>"
+                                           data-indikator="<?= html_escape($o->indikator) ?>"
                                            <?= in_array((int) $o->id_objektif, array_map('intval', $objektif_dipilih), true) ? 'checked' : '' ?>>
                                     <label class="custom-control-label" for="obj_<?= (int) $o->id_objektif ?>">
                                         <?= html_escape($o->indikator) ?>
@@ -447,14 +500,124 @@ $angkaRkap = function ($v) {
                     </div>
                 </div>
 
-                <!-- ================= CATATAN ================= -->
-                <div class="form-group">
-                    <label for="keterangan">Catatan</label>
-                    <textarea name="keterangan" id="keterangan" rows="2" class="form-control"><?= html_escape($e('keterangan')) ?></textarea>
-                    <small class="text-muted">
-                        Catatan internal: prioritas, tindak lanjut, atau alasan khusus.
-                        Contoh: <em>"Prioritas tinggi — RKAP 2027 fokus efisiensi"</em>.
+                <!-- ================= PENILAIAN AWAL (INHERENT) ================= -->
+                <h6 class="text-primary border-bottom pb-1 mb-3 mt-3">
+                    <i class="fas fa-tachometer-alt"></i> 5. Penilaian Awal (Inherent)
+                </h6>
+
+                <div class="form-row">
+                    <div class="form-group col-md-3">
+                        <label for="inherent_l">Likelihood Inherent <span class="text-danger">*</span></label>
+                        <select name="inherent_l" id="inherent_l" class="form-control" required>
+                            <option value="">— pilih —</option>
+                            <?php
+                            $ketL = [
+                                1 => '1 — sangat jarang',
+                                2 => '2 — jarang',
+                                3 => '3 — kadang',
+                                4 => '4 — sering',
+                                5 => '5 — sangat sering',
+                            ];
+                            for ($i = 1; $i <= 5; $i++) :
+                            ?>
+                                <option value="<?= $i ?>" <?= (string) $eIn('inherent_l') === (string) $i ? 'selected' : '' ?>>
+                                    <?= html_escape($ketL[$i]) ?>
+                                </option>
+                            <?php endfor; ?>
+                        </select>
+                        <small class="text-muted">Sebelum memperhitungkan kontrol.</small>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label for="inherent_d">Dampak Inherent <span class="text-danger">*</span></label>
+                        <select name="inherent_d" id="inherent_d" class="form-control" required>
+                            <option value="">— pilih —</option>
+                            <?php
+                            $ketD = [
+                                1 => '1 — dapat diabaikan',
+                                2 => '2 — kecil',
+                                3 => '3 — sedang',
+                                4 => '4 — besar',
+                                5 => '5 — sangat besar',
+                            ];
+                            for ($i = 1; $i <= 5; $i++) :
+                            ?>
+                                <option value="<?= $i ?>" <?= (string) $eIn('inherent_d') === (string) $i ? 'selected' : '' ?>>
+                                    <?= html_escape($ketD[$i]) ?>
+                                </option>
+                            <?php endfor; ?>
+                        </select>
+                        <small class="text-muted">Dampak terhadap sasaran bila risiko terjadi.</small>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label>Skor Inherent (L &times; D)</label>
+                        <div class="form-control-plaintext font-weight-bold" id="kalk_inherent">—</div>
+                        <div id="badge_inherent"></div>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label>Tindakan yang Disarankan</label>
+                        <div class="form-control-plaintext text-muted" id="aksi_inherent">—</div>
+                    </div>
+                </div>
+
+                <div class="border rounded bg-light p-3 mb-0">
+                    <small>
+                        <strong>Inherent</strong> adalah skor risiko <em>sebelum</em> kontrol diperhitungkan.
+                        Isian ini wajib agar risiko baru langsung memiliki nilai awal.
+                        <strong>Residual</strong> (setelah kontrol) dan uraian kontrol diisi pada menu
+                        <strong>Analisa Risiko</strong>, setelah kontrol dievaluasi.
                     </small>
+                </div>
+
+                <!-- ================= DETAIL TAMBAHAN (OPSIONAL) ================= -->
+                <div class="mt-4">
+                    <a href="#detail-tambahan" data-toggle="collapse" role="button" aria-expanded="false"
+                       aria-controls="detail-tambahan" class="small font-weight-bold text-primary"
+                       style="text-decoration:none">
+                        <i class="fas fa-chevron-down"></i> Detail tambahan (opsional)
+                    </a>
+                    <div class="collapse mt-2" id="detail-tambahan">
+                        <div class="border rounded p-3">
+                            <div class="form-group">
+                                <label for="sumber_risiko">Sumber Risiko Tambahan</label>
+                                <input type="text" name="sumber_risiko" id="sumber_risiko" class="form-control"
+                                       value="<?= html_escape($e('sumber_risiko')) ?>">
+                                <small class="text-muted">
+                                    Bukti atau rujukan yang mendasari risiko ini: riwayat kejadian, temuan audit,
+                                    keluhan pelanggan, data tren. Contoh: <em>"Pemadaman listrik 3&times; dalam sebulan terakhir"</em>.
+                                </small>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group col-md-6">
+                                    <label for="indikator_emerging">Indikator Emerging</label>
+                                    <input type="text" name="indikator_emerging" id="indikator_emerging" class="form-control"
+                                           placeholder="mis. Perubahan regulasi air minum, tren kemarau panjang"
+                                           value="<?= html_escape($e('indikator_emerging')) ?>">
+                                    <small class="text-muted">
+                                        Sinyal awal / peringatan dini atas perubahan yang <em>belum</em> menjadi
+                                        risiko saat ini. Isi bila sudah terlihat tandanya; kosongkan bila belum ada.
+                                    </small>
+                                </div>
+                                <div class="form-group col-md-6">
+                                    <label for="asumsi_bias">Asumsi &amp; Bias</label>
+                                    <input type="text" name="asumsi_bias" id="asumsi_bias" class="form-control"
+                                           placeholder="mis. Genset diasumsikan selalu siap pakai"
+                                           value="<?= html_escape($e('asumsi_bias')) ?>">
+                                    <small class="text-muted">
+                                        Asumsi yang dipakai saat menilai risiko dan bias yang mungkin muncul
+                                        (mis. terlalu optimistis pada proyeksi).
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="form-group mb-0">
+                                <label for="keterangan">Catatan</label>
+                                <textarea name="keterangan" id="keterangan" rows="2" class="form-control"><?= html_escape($e('keterangan')) ?></textarea>
+                                <small class="text-muted">
+                                    Catatan internal: prioritas, tindak lanjut, atau alasan khusus.
+                                    Contoh: <em>"Prioritas tinggi — RKAP 2027 fokus efisiensi"</em>.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- ================= LEGENDA =================
@@ -468,8 +631,9 @@ $angkaRkap = function ($v) {
                     <?php endforeach; ?>
                     <br>
                     <small>
-                        Skor dihitung sebagai <strong>Likelihood &times; Dampak</strong> pada langkah Analisa,
-                        bukan pada saat mengisi formulir ini.
+                        Skor <strong>inherent</strong> diisi di formulir ini sebagai
+                        <strong>Likelihood &times; Dampak</strong>. Skor <strong>residual</strong>
+                        dihitung pada langkah Analisa setelah kontrol dinilai.
                         Data 2025&ndash;2026 tidak dimasukkan ke modul ini.
                     </small>
                 </div>
@@ -610,8 +774,10 @@ $angkaRkap = function ($v) {
 
 <script>
 (function () {
+    var katSel = document.getElementById('id_kategori');
     var segmen = document.getElementById('segmen');
     var urut   = document.getElementById('kode_urut');
+    var tahun  = document.getElementById('tahun');
     var kode   = document.getElementById('kode_risiko');
     var isEdit = <?= $isEdit ? 'true' : 'false' ?>;
     var touched = false;
@@ -622,21 +788,33 @@ $angkaRkap = function ($v) {
         // Saat membuka data lama, jangan menimpa kode yang sudah tersimpan.
         // Baru setelah pengguna mengubah segmen/urut, kode disusun ulang.
         if (isEdit && !touched) return;
+        var k = 'RS';
+        if (katSel && katSel.selectedOptions && katSel.selectedOptions[0]) {
+            k = katSel.selectedOptions[0].getAttribute('data-kode') || k;
+        }
+        k = (k || 'RS').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'RS';
         var s = segmen.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'GEN';
         var u = parseInt(urut.value, 10);
         if (!u || u < 1) u = 1;
-        kode.value = 'IJT-' + s + '-' + pad(u);
+        var th = (tahun && tahun.value) ? tahun.value : '2027';
+        kode.value = k + '.' + pad(u) + '.' + s + '.' + th;
     }
 
+    if (katSel) katSel.addEventListener('change', function () { touched = true; susun(); });
+    if (tahun) tahun.addEventListener('change', function () { touched = true; susun(); });
     segmen.addEventListener('change', function () {
         touched = true;
         // ambil nomor urut berikutnya dari server untuk segmen terpilih
         var s = segmen.value;
+        var k = 'RS';
+        if (katSel && katSel.selectedOptions && katSel.selectedOptions[0]) {
+            k = katSel.selectedOptions[0].getAttribute('data-kode') || k;
+        }
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', '<?= base_url('manrisk/register') ?>/saranKode/' + encodeURIComponent(s), true);
+        xhr.open('GET', '<?= base_url('manrisk/register') ?>/saranKode/' + encodeURIComponent(s) + '?kat=' + encodeURIComponent(k), true);
         xhr.onload = function () {
             if (xhr.status === 200) {
-                var m = /IJT-[A-Z0-9]+-(\d+)/.exec(xhr.responseText);
+                var m = /[A-Za-z0-9]+\.(\d+)/.exec(xhr.responseText);
                 if (m) urut.value = parseInt(m[1], 10);
                 susun();
             }
@@ -647,5 +825,151 @@ $angkaRkap = function ($v) {
     urut.addEventListener('input', function () { touched = true; susun(); });
     kode.addEventListener('input', function () { touched = true; });
     susun();
+})();
+</script>
+
+<script>
+/* Pratinjau skor inherent: L x D dan level dari mri_tingkat_risiko. */
+(function () {
+    var PETA = <?= json_encode($petaJson, JSON_UNESCAPED_UNICODE) ?>;
+    var pL = document.getElementById('inherent_l');
+    var pD = document.getElementById('inherent_d');
+    var kalk = document.getElementById('kalk_inherent');
+    var badge = document.getElementById('badge_inherent');
+    var aksi = document.getElementById('aksi_inherent');
+    if (!pL || !pD || !kalk || !badge || !aksi) return;
+
+    function cariLevel(skor) {
+        for (var i = 0; i < PETA.length; i++) {
+            if (skor >= PETA[i].min && skor <= PETA[i].max) return PETA[i];
+        }
+        return null;
+    }
+
+    function gambar() {
+        var l = parseInt(pL.value, 10);
+        var d = parseInt(pD.value, 10);
+        if (!l || !d) {
+            kalk.textContent = '—';
+            badge.innerHTML = '';
+            aksi.textContent = '—';
+            return;
+        }
+        var skor = l * d;
+        kalk.innerHTML = l + ' &times; ' + d + ' = <strong>' + skor + '</strong>';
+        var t = cariLevel(skor);
+        if (t) {
+            badge.innerHTML = '<span class="badge badge-pill px-3 py-2 mt-1" style="background-color:' +
+                t.warna + ';color:#fff">' + t.nama + '</span>';
+            aksi.textContent = t.aksi;
+        } else {
+            badge.innerHTML = '';
+            aksi.textContent = '—';
+        }
+    }
+
+    pL.addEventListener('change', gambar);
+    pD.addEventListener('change', gambar);
+    gambar();
+})();
+</script>
+
+<script>
+/* Dampak (bisa lebih dari satu) + pratinjau pernyataan risiko otomatis.
+   Rumus sama dengan server: "Apabila {penyebab}, maka {peristiwa},
+   sehingga {dampak1}, {dampak2}, dan {dampak terakhir}." */
+(function () {
+    var sebab = document.getElementById('penyebab');
+    var kejadian = document.getElementById('peristiwa_risiko');
+    var kotak = document.getElementById('rumusan_preview');
+    var daftar = document.getElementById('daftar-dampak');
+    var tambah = document.getElementById('tambah-dampak');
+    if (!sebab || !kejadian || !kotak || !daftar) return;
+
+    function bersih(s) {
+        return (s || '').replace(/\s+/g, ' ').trim().replace(/[ .,;:]+$/, '');
+    }
+
+    function susun() {
+        var p = bersih(sebab.value);
+        var e = bersih(kejadian.value);
+        var d = [];
+        daftar.querySelectorAll('.dampak-teks').forEach(function (inp) {
+            var t = bersih(inp.value);
+            if (t) d.push(t);
+        });
+        if (!p || !e || !d.length) {
+            kotak.textContent = '—';
+            return;
+        }
+        var gabung = d.length === 1 ? d[0] : d.slice(0, -1).join(', ') + ', dan ' + d[d.length - 1];
+        kotak.textContent = 'Apabila ' + p + ', maka ' + e + ', sehingga ' + gabung + '.';
+    }
+
+    function ikat(baris) {
+        var inp = baris.querySelector('.dampak-teks');
+        if (inp) inp.addEventListener('input', susun);
+        var hapus = baris.querySelector('.hapus-dampak');
+        if (hapus) hapus.addEventListener('click', function () {
+            var semua = daftar.querySelectorAll('.dampak-baris');
+            if (semua.length <= 1) {
+                if (inp) inp.value = '';
+                susun();
+                return;
+            }
+            baris.parentNode.removeChild(baris);
+            susun();
+        });
+    }
+
+    daftar.querySelectorAll('.dampak-baris').forEach(ikat);
+
+    if (tambah) tambah.addEventListener('click', function () {
+        var contoh = daftar.querySelector('.dampak-baris');
+        if (!contoh) return;
+        var baru = contoh.cloneNode(true);
+        var inp = baru.querySelector('.dampak-teks');
+        if (inp) inp.value = '';
+        var sel = baru.querySelector('select');
+        if (sel) sel.selectedIndex = 0;
+        daftar.appendChild(baru);
+        ikat(baru);
+        if (inp) inp.focus();
+        susun();
+    });
+
+    sebab.addEventListener('input', susun);
+    kejadian.addEventListener('input', susun);
+    susun();
+})();
+</script>
+
+<script>
+(function () {
+    var hidden = document.getElementById('sasaran_kpi');
+    var preview = document.getElementById('sasaran_preview');
+    if (!hidden || !preview) return;
+
+    function sync() {
+        var checked = document.querySelectorAll('input[name="objektif[]"]:checked');
+        var final = [];
+        checked.forEach(function (cb) {
+            var ind = cb.getAttribute('data-indikator');
+            if (ind && ind.trim() !== '') final.push(ind.trim());
+        });
+        hidden.value = final.join('; ');
+        preview.innerHTML = final.length
+            ? escapeHtml(final.join('; '))
+            : '<span class="text-muted">Belum ada objektif terpilih.</span>';
+    }
+
+    function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.querySelectorAll('input[name="objektif[]"]').forEach(function (cb) {
+        cb.addEventListener('change', sync);
+    });
+    sync();
 })();
 </script>

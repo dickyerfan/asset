@@ -150,7 +150,7 @@ class Komunikasi extends MY_Controller
         }
 
         $tahun = $this->tahunAktif();
-        $f = ['tahun' => $tahun];
+        $f = ['tahun' => $tahun, 'diproses' => 1];
 
         if (!$this->aksesSemuaUnit()) {
             $f['id_upk'] = $this->unitPaksa();
@@ -209,6 +209,8 @@ class Komunikasi extends MY_Controller
             'catatan'     => $k,
             'foto'        => $this->Model_mri_komunikasi->getFoto($k->id_komunikasi),
             'boleh_tulis' => $this->Model_mri_pengaturan->bolehUbah('komunikasi_risiko', (int) $k->tahun),
+            // Tautan ke form lingkup hanya untuk Administrator; UPK cukup membaca.
+            'boleh_lingkup' => $this->bolehRekonsiliasi(),
         ]);
     }
 
@@ -352,8 +354,9 @@ class Komunikasi extends MY_Controller
             $id_upk = $k ? $k->id_upk : ($this->aksesSemuaUnit() ? null : $this->unitPaksa());
         }
         $risiko = $this->Model_mri_register->getListDenganSkor([
-            'tahun'  => $tahunForm,
-            'id_upk' => $id_upk,
+            'tahun'    => $tahunForm,
+            'id_upk'   => $id_upk,
+            'diproses' => 1,
         ]);
         $lingkup = $this->Model_mri_lingkup->getLingkup($tahunForm, $id_upk);
 

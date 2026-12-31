@@ -237,6 +237,7 @@ class Model_mri_salin_tahun extends CI_Model
                 'id_kategori'        => $r->id_kategori,
                 'tipe_risiko'        => $r->tipe_risiko,
                 'kegiatan'           => $r->kegiatan,
+                'tujuan_kegiatan'    => $r->tujuan_kegiatan,
                 'sasaran_kpi'        => $r->sasaran_kpi,
                 'sumber_risiko'      => $r->sumber_risiko,
                 'risiko'             => $r->risiko,

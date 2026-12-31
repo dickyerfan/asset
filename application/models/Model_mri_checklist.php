@@ -951,11 +951,14 @@ class Model_mri_checklist extends CI_Model
         // ---------------- Tahap 4: analisa ----------------
         $this->db->select("COUNT(a.id_analisa) AS total,
             SUM(CASE WHEN a.inherent_l IS NOT NULL AND a.inherent_d IS NOT NULL THEN 1 ELSE 0 END) AS inherent,
-            SUM(CASE WHEN a.residual_l IS NOT NULL AND a.residual_d IS NOT NULL THEN 1 ELSE 0 END) AS residual,
+            SUM(CASE WHEN a.residual_l IS NOT NULL AND a.residual_d IS NOT NULL
+                      AND a.status_residual = 'DISETUJUI' THEN 1 ELSE 0 END) AS residual,
             SUM(CASE WHEN a.id_risk_owner IS NOT NULL THEN 1 ELSE 0 END) AS owner,
             SUM(CASE WHEN a.nilai_inherent IS NOT NULL AND a.nilai_residual IS NOT NULL
+                      AND a.status_inherent = 'DISETUJUI'
                       AND a.nilai_residual <= a.nilai_inherent THEN 1 ELSE 0 END) AS logika,
-            SUM(CASE WHEN a.nilai_inherent IS NOT NULL AND a.nilai_residual IS NOT NULL THEN 1 ELSE 0 END) AS logika_den,
+            SUM(CASE WHEN a.nilai_inherent IS NOT NULL AND a.nilai_residual IS NOT NULL
+                      AND a.status_inherent = 'DISETUJUI' THEN 1 ELSE 0 END) AS logika_den,
             SUM(CASE WHEN a.ringkasan IS NOT NULL AND a.ringkasan <> '' THEN 1 ELSE 0 END) AS ringkasan", false)
             ->from('mri_analisa a')
             ->join('mri_register r', 'r.id_register = a.id_register')
@@ -976,8 +979,8 @@ class Model_mri_checklist extends CI_Model
             : "COUNT(e.id_evaluasi)";
 
         $this->db->select("COUNT(e.id_evaluasi) AS total,
-            SUM(CASE WHEN e.nilai_evaluasi IS NOT NULL AND a.nilai_residual IS NOT NULL
-                      AND e.nilai_evaluasi = a.nilai_residual THEN 1 ELSE 0 END) AS nilai,
+            SUM(CASE WHEN e.keputusan IN ('Accept','Monitor','Treat','Escalate')
+                     THEN 1 ELSE 0 END) AS keputusan_valid,
             SUM(CASE WHEN e.alasan_evaluasi IS NOT NULL AND e.alasan_evaluasi <> ''
                      THEN 1 ELSE 0 END) AS alasan,
             {$reviewExpr} AS review,
@@ -993,7 +996,7 @@ class Model_mri_checklist extends CI_Model
         $ev = $this->db->get()->row();
 
         $p['evaluasi_cakupan'] = $this->pair($ev->total, $totalRisiko);
-        $p['evaluasi_nilai']   = $this->pair($ev->nilai, $ev->total);
+        $p['evaluasi_keputusan'] = $this->pair($ev->keputusan_valid, $ev->total);
         $p['evaluasi_alasan']  = $this->pair($ev->alasan, $ev->total);
         $p['evaluasi_review']  = $this->pair($ev->review, $ev->total);
         $p['evaluasi_eskalasi']= ($ev->total > 0 && (int) $ev->eskalasi_den === 0)
@@ -1010,7 +1013,8 @@ class Model_mri_checklist extends CI_Model
             SUM(CASE WHEN p.id_pic IS NOT NULL
                       AND p.jadwal_mulai IS NOT NULL
                       AND p.jadwal_selesai IS NOT NULL THEN 1 ELSE 0 END) AS pic,
-            SUM(CASE WHEN p.status_laksana <> 'BELUM' THEN 1 ELSE 0 END) AS status", false)
+            SUM(CASE WHEN p.status_laksana <> 'BELUM' THEN 1 ELSE 0 END) AS status,
+            SUM(CASE WHEN p.status_verifikasi = 'DISETUJUI' THEN 1 ELSE 0 END) AS verifikasi", false)
             ->from('mri_perlakuan p')
             ->join('mri_register r', 'r.id_register = p.id_register')
             ->where('r.tahun', $tahun);
@@ -1041,6 +1045,7 @@ class Model_mri_checklist extends CI_Model
         $p['perlakuan_tindakan'] = $this->pair($pr->tindakan, $pr->total);
         $p['perlakuan_pic']      = $this->pair($pr->pic, $pr->total);
         $p['perlakuan_status']   = $this->pair($pr->status, $pr->total);
+        $p['perlakuan_verifikasi'] = $this->pair($pr->verifikasi, $pr->total);
 
         // ---------------- Tahap 7: monitoring ----------------
         $this->db->select("COUNT(m.id_monitoring) AS total,

@@ -89,6 +89,9 @@ class Model_mri_register extends CI_Model
         if (!empty($f['status_blok'])) {
             $this->db->where('r.status_risiko', $f['status_blok']);
         }
+        if (array_key_exists('diproses', $f)) {
+            $this->db->where('r.diproses', (int) $f['diproses']);
+        }
         if (!empty($f['id_proses'])) {
             $this->db->join('mri_risiko_proses rp', 'rp.id_register = r.id_register', 'left');
             $this->db->where('rp.id_proses', $f['id_proses']);
@@ -103,6 +106,7 @@ class Model_mri_register extends CI_Model
             $this->db->or_like('r.risiko', $f['q']);
             $this->db->or_like('r.sasaran_kpi', $f['q']);
             $this->db->or_like('r.kegiatan', $f['q']);
+            $this->db->or_like('r.tujuan_kegiatan', $f['q']);
             $this->db->group_end();
         }
 
@@ -123,17 +127,33 @@ class Model_mri_register extends CI_Model
         $ids = array_column($rows, 'id_register');
         $analisa = $this->ambilAnalisaBanyak($ids);
         $proses  = $this->ambilProsesBanyak($ids);
+        $akibat  = $this->ambilAkibatBanyak($ids);
+        // Jangan pakai (int) langsung: baris parsial dari Register hanya punya
+        // inherent, sehingga residual bernilai NULL di database. Cast NULL
+        // menjadi 0 akan membuat risiko parsial dianggap selesai.
+        $angka = function ($a, $kolom) {
+            return ($a && $a->{$kolom} !== null) ? (int) $a->{$kolom} : null;
+        };
+
         foreach ($rows as $i => $r) {
             $a = isset($analisa[$r->id_register]) ? $analisa[$r->id_register] : null;
-            $rows[$i]->inherent_l   = $a ? (int) $a->inherent_l : null;
-            $rows[$i]->inherent_d   = $a ? (int) $a->inherent_d : null;
-            $rows[$i]->nilai_inherent = $a ? (int) $a->nilai_inherent : null;
-            $rows[$i]->level_inherent = $a ? $a->level_inherent : null;
-            $rows[$i]->residual_l   = $a ? (int) $a->residual_l : null;
-            $rows[$i]->residual_d   = $a ? (int) $a->residual_d : null;
-            $rows[$i]->nilai_residual = $a ? (int) $a->nilai_residual : null;
-            $rows[$i]->level_residual = $a ? $a->level_residual : null;
+
+            $rows[$i]->inherent_l   = $angka($a, 'inherent_l');
+            $rows[$i]->inherent_d   = $angka($a, 'inherent_d');
+            $rows[$i]->nilai_inherent = $angka($a, 'nilai_inherent');
+            $rows[$i]->level_inherent = ($a && $a->level_inherent !== null) ? $a->level_inherent : null;
+            $rows[$i]->residual_l   = $angka($a, 'residual_l');
+            $rows[$i]->residual_d   = $angka($a, 'residual_d');
+            $rows[$i]->nilai_residual = $angka($a, 'nilai_residual');
+            $rows[$i]->level_residual = ($a && $a->level_residual !== null) ? $a->level_residual : null;
+            $rows[$i]->status_inherent = ($a && isset($a->status_inherent)) ? $a->status_inherent : null;
+            $rows[$i]->status_residual = ($a && isset($a->status_residual)) ? $a->status_residual : null;
+            $rows[$i]->kontrol_ada = ($a && isset($a->kontrol_ada)) ? $a->kontrol_ada : null;
+            $rows[$i]->kontrol_uraian = ($a && isset($a->kontrol_uraian)) ? $a->kontrol_uraian : null;
+            $rows[$i]->kontrol_efektivitas = ($a && isset($a->kontrol_efektivitas)) ? $a->kontrol_efektivitas : null;
+            $rows[$i]->id_risk_owner = ($a && isset($a->id_risk_owner)) ? $a->id_risk_owner : null;
             $rows[$i]->kode_proses  = isset($proses[$r->id_register]) ? $proses[$r->id_register] : '';
+            $rows[$i]->dampak       = isset($akibat[$r->id_register]) ? $akibat[$r->id_register] : '';
         }
         return $rows;
     }
@@ -194,6 +214,32 @@ class Model_mri_register extends CI_Model
         return $this->db->get('mri_akibat')->result();
     }
 
+    /**
+     * [id_register => 'akibat 1; akibat 2'] untuk sekumpulan id.
+     * Dipakai cetak Lampiran 2 agar tidak query per baris.
+     */
+    public function ambilAkibatBanyak($ids)
+    {
+        $out = [];
+        if (!$ids) {
+            return $out;
+        }
+        $this->db->select('id_register, akibat');
+        $this->db->where_in('id_register', $ids);
+        $this->db->order_by('id_register', 'ASC');
+        $this->db->order_by('urutan', 'ASC');
+        foreach ($this->db->get('mri_akibat')->result() as $r) {
+            $teks = trim((string) $r->akibat);
+            if ($teks === '') {
+                continue;
+            }
+            $out[$r->id_register] = isset($out[$r->id_register])
+                ? $out[$r->id_register] . '; ' . $teks
+                : $teks;
+        }
+        return $out;
+    }
+
     public function getProses($id_register)
     {
         $this->db->select('rp.*, p.kode_proses, p.nama_proses');
@@ -229,22 +275,29 @@ class Model_mri_register extends CI_Model
      * @param string $segmen mis. 'OPR', 'KEU', 'GOV'
      * @return string kode saran berikutnya
      */
-    public function kodeBerikut($segmen)
+    public function kodeBerikut($segmen, $kategori = 'RS')
     {
         $segmen = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $segmen));
         if ($segmen === '') {
             $segmen = 'GEN';
         }
-
-        $this->db->like('kode_risiko', 'IJT-' . $segmen . '-', 'after');
-        $this->db->order_by('kode_risiko', 'DESC');
-        $last = $this->db->get('mri_register')->row();
+        $kategori = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $kategori));
+        if ($kategori === '') {
+            $kategori = 'RS';
+        }
 
         $n = 1;
-        if ($last && preg_match('/-(\d+)$/', $last->kode_risiko, $m)) {
-            $n = ((int) $m[1]) + 1;
+        foreach ($this->db->get('mri_register')->result() as $r) {
+            $kode = strtoupper(trim((string) $r->kode_risiko));
+            if (!preg_match('/^' . preg_quote($kategori, '/') . '\.(\d+)\.' . preg_quote($segmen, '/') . '\./', $kode, $m)) {
+                continue;
+            }
+            $num = (int) $m[1];
+            if ($num >= $n) {
+                $n = $num + 1;
+            }
         }
-        return sprintf('IJT-%s-%02d', $segmen, $n);
+        return sprintf('%s.%02d.%s.2027', $kategori, $n, $segmen);
     }
 
     /**
@@ -253,13 +306,23 @@ class Model_mri_register extends CI_Model
      */
     public function daftarSegmen()
     {
-        $this->db->select('DISTINCT SUBSTRING_INDEX(kode_risiko, "-", 2) AS segmen_penuh', false);
-        $this->db->order_by('segmen_penuh', 'ASC');
         $out = [];
         foreach ($this->db->get('mri_register')->result() as $r) {
-            $bagian = explode('-', $r->segmen_penuh);
-            $out[] = isset($bagian[1]) ? $bagian[1] : $r->segmen_penuh;
+            $kode = (string) $r->kode_risiko;
+            if (strpos($kode, '.') !== false) {
+                $bagian = explode('.', $kode);
+                if (isset($bagian[2]) && $bagian[2] !== '') {
+                    $out[$bagian[2]] = $bagian[2];
+                }
+            } elseif (strpos($kode, '-') !== false) {
+                $bagian = explode('-', $kode);
+                if (isset($bagian[1]) && $bagian[1] !== '') {
+                    $out[$bagian[1]] = $bagian[1];
+                }
+            }
         }
+        $out = array_values($out);
+        sort($out);
         return $out;
     }
 
@@ -276,6 +339,27 @@ class Model_mri_register extends CI_Model
             $this->db->where('id_register !=', $kecualikan);
         }
         return $this->db->count_all_results('mri_register') === 0;
+    }
+
+    /**
+     * Tandai/batalkan risiko yang akan dilanjutkan ke analisa.
+     * @param array $ids list id_register
+     * @param int $nilai 1 = diproses, 0 = tidak diproses
+     * @return int jumlah baris terpengaruh
+     */
+    public function setDiproses($ids, $nilai)
+    {
+        $ids = array_values(array_filter(array_map('intval', (array) $ids)));
+        if (!$ids) {
+            return 0;
+        }
+        $this->db->where_in('id_register', $ids);
+        $this->db->update('mri_register', [
+            'diproses'    => $nilai ? 1 : 0,
+            'modified_at' => date('Y-m-d H:i:s'),
+            'modified_by' => $this->user(),
+        ]);
+        return $this->db->affected_rows();
     }
 
     // ------------------------------------------------------------------

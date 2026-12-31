@@ -24,10 +24,33 @@ class Assessment extends MY_Controller
         $this->render('manrisk/view_assessment', $data);
     }
 
-    /** Tampilan cetak / simpan PDF (tanpa sidebar). */
+    /**
+     * Tampilan cetak lama. Dipertahankan agar tautan/bookmark lama tetap
+     * berfungsi, tetapi keluarannya kini PDF Dompdf seperti cetak_pdf().
+     */
     public function cetak()
     {
-        $this->load->view('manrisk/cetak_assessment', $this->kumpulkan());
+        $this->cetak_pdf();
+    }
+
+    /**
+     * Cetak Risk Assessment ke PDF memakai Dompdf (library Pdf), sama seperti
+     * modul Laporan dan Monev. Kertas A4 landscape karena tabelnya 15 kolom.
+     */
+    public function cetak_pdf()
+    {
+        $data = $this->kumpulkan();
+
+        $nama = 'Risk_Assessment_' . (int) $data['tahun'];
+        if (!empty($data['filter']['id_upk'])) {
+            $unit = preg_replace('/[^A-Za-z0-9]+/', '_', (string) $data['nama_unit']);
+            $nama .= '_' . trim($unit, '_');
+        }
+
+        $this->load->library('Pdf');
+        $this->pdf->setPaper('A4', 'landscape');
+        $this->pdf->filename = $nama . '.pdf';
+        $this->pdf->generate('manrisk/cetak_assessment_pdf', $data);
     }
 
     /** Ekspor CSV yang dapat dibuka langsung di Excel. */
@@ -73,7 +96,7 @@ class Assessment extends MY_Controller
                 $no,
                 $r->kode_risiko,
                 $this->gabung($r->sasaran_kpi, $r->objektif),
-                $r->risiko,
+                $r->peristiwa_risiko,
                 $r->sumber_risiko,
                 $r->penyebab,
                 $r->dampak,
@@ -156,6 +179,10 @@ class Assessment extends MY_Controller
         if ($q !== '') {
             $f['q'] = $q;
         }
+
+        // Risk Assessment hanya menampilkan risiko yang sudah ditandai diproses,
+        // konsisten dengan Analisa/Evaluasi/Perlakuan/Monitoring.
+        $f['diproses'] = 1;
 
         return $f;
     }

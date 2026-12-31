@@ -22,30 +22,55 @@ class Objektif extends MY_Controller
     public function index()
     {
         $tahun = $this->tahunAktif();
-        // Unit aktif: null untuk Admin/role lintas unit, id unit untuk UPK/unit lain.
-        $unitSaya = $this->aksesSemuaUnit() ? null : $this->unitPaksa();
-        $f = ['tahun' => $tahun];
-        if ($unitSaya !== null) {
-            $f['id_upk'] = $unitSaya;
+        $aksesSemua = $this->aksesSemuaUnit();
+
+        // Unit aktif: null untuk Admin/role lintas unit (kecuali memilih unit
+        // pada filter), id unit untuk UPK/unit lain.
+        $unitSaya = $aksesSemua ? null : $this->unitPaksa();
+
+        // Filter Unit/Bagian hanya untuk role lintas unit (Administrator,
+        // Keuangan, Auditor, Publik). UPK/PIC tetap terkunci pada unitnya.
+        $unitFilter = $unitSaya;
+        if ($aksesSemua) {
+            $pilihUnit = $this->teks('id_upk');
+            if ($pilihUnit !== '' && ctype_digit($pilihUnit)) {
+                $unitFilter = (int) $pilihUnit;
+            }
         }
 
-        $daftar = $this->Model_mri_lingkup->getObjektif(
-            $tahun,
-            null,
-            $this->teks('status_rekonsiliasi') !== '' ? $this->teks('status_rekonsiliasi') : null
-        );
-        if (!$this->aksesSemuaUnit()) {
-            if ($unitSaya === null) {
-                // Akun tidak terhubung ke unit: jangan tampilkan data unit lain.
-                $daftar = [];
-            } else {
-                $paks = (int) $unitSaya;
-                // UPK/unit lain hanya melihat objektif milik unitnya sendiri.
-                // Kepemilikan dibaca dari id_bagian (unit pada form) atau id_upk.
-                $daftar = array_values(array_filter($daftar, function ($o) use ($paks) {
-                    return (int) $o->id_bagian === $paks
-                        || ($o->id_upk !== null && (int) $o->id_upk === $paks);
-                }));
+        $status   = $this->teks('status_rekonsiliasi');
+        $f = ['tahun' => $tahun];
+        if ($unitFilter !== null) {
+            $f['id_upk'] = $unitFilter;
+        }
+        if ($status !== '') {
+            $f['status_rekonsiliasi'] = $status;
+        }
+
+        // UPK/PIC hanya melihat objektif unitnya sendiri. Role lintas unit
+        // (Administrator/Keuangan/Publik/Auditor) melihat seluruh unit, atau
+        // satu unit bila filter Unit dipilih. Bila akun unit belum terhubung
+        // ke unit mana pun, kosongkan daftar agar data unit lain tidak tampil.
+        if ($aksesSemua || $unitSaya !== null) {
+            $daftar = $this->Model_mri_lingkup->getObjektif(
+                $tahun,
+                null,
+                $status !== '' ? $status : null,
+                $unitFilter
+            );
+        } else {
+            $daftar = [];
+        }
+
+        // Daftar unit untuk filter (hanya dipakai role lintas unit).
+        $unitList = $this->db->from('bagian_upk')->order_by('id_bagian', 'ASC')->get()->result();
+        $unitNama = null;
+        if ($unitFilter !== null) {
+            foreach ($unitList as $u) {
+                if ((int) $u->id_bagian === (int) $unitFilter) {
+                    $unitNama = $u->nama_bagian;
+                    break;
+                }
             }
         }
 
@@ -58,7 +83,7 @@ class Objektif extends MY_Controller
         }
 
         // Kartu rekap mengikuti unit yang sama dengan tabel (bukan angka seluruh organisasi).
-        $rekap = $this->Model_mri_lingkup->rekapRekonsiliasi($tahun, $unitSaya, $unitSaya);
+        $rekap = $this->Model_mri_lingkup->rekapRekonsiliasi($tahun, $unitFilter, $unitFilter);
 
         // Admin selalu boleh mengubah. Role lain (UPK/Staf) hanya boleh saat
         // kunci objektif_risiko di menu Pengaturan berstatus terbuka (0).
@@ -82,15 +107,27 @@ class Objektif extends MY_Controller
             'rekap'       => $rekap,
             'lingkup_list' => $this->Model_mri_lingkup->getLingkup($tahun),
             'daftar_tahun' => $this->daftarTahun($tahun),
-            'akses_semua' => $this->aksesSemuaUnit(),
+            'unit_list'   => $unitList,
+            'unit_nama'   => $unitNama,
+            'akses_semua' => $aksesSemua,
             'boleh_tulis' => $boleh_tulis,
+            'boleh_admin' => $this->bolehRekonsiliasi(),
         ]);
     }
 
-    /** Rekonsiliasi satu objektif (POST). */
+    /** Rekonsiliasi satu objektif (POST) — hanya Administrator. */
     public function rekonsiliasi($id = null)
     {
         if (!$this->diposting()) {
+            redirect($this->tujuan);
+            return;
+        }
+        if (!$this->bolehRekonsiliasi()) {
+            $this->pesan(
+                '<strong>Maaf,</strong> rekonsiliasi objektif hanya dapat dilakukan Administrator. '
+                    . 'UPK/PIC cukup mengisi objektif; status SELESAI ditetapkan Administrator.',
+                'danger'
+            );
             redirect($this->tujuan);
             return;
         }
@@ -178,6 +215,17 @@ class Objektif extends MY_Controller
             redirect($this->tujuan);
             return;
         }
+        // Objektif yang sudah direkonsiliasi (SELESAI) terkunci bagi unit.
+        // Hanya Administrator yang dapat membuka/mengubahnya.
+        if (!$this->bolehRekonsiliasi() && $o->status_rekonsiliasi === 'SELESAI') {
+            $this->pesan(
+                'Objektif <strong>' . html_escape($o->indikator) . '</strong> sudah direkonsiliasi '
+                    . 'dan tidak dapat diubah lagi. Hubungi Administrator bila perlu koreksi.',
+                'warning'
+            );
+            redirect($this->tujuan);
+            return;
+        }
         if (!$this->bolehAdmin() && !$this->kunciTerbuka((int) $o->tahun)) {
             $this->pesan('Objektif RKAP sedang dikunci. Hanya admin yang dapat mengubah.', 'warning');
             return;
@@ -224,6 +272,16 @@ class Objektif extends MY_Controller
                 redirect($tujuan);
                 return;
             }
+            // Setelah direkonsiliasi, hanya Administrator yang boleh mengubah.
+            if (!$this->bolehRekonsiliasi() && $lama->status_rekonsiliasi === 'SELESAI') {
+                $this->pesan(
+                    'Objektif <strong>' . html_escape($lama->indikator) . '</strong> sudah direkonsiliasi '
+                        . 'dan tidak dapat diubah lagi. Hubungi Administrator bila perlu koreksi.',
+                    'warning'
+                );
+                redirect($tujuan);
+                return;
+            }
         }
 
         $indikator = $this->teks('indikator');
@@ -245,7 +303,15 @@ class Objektif extends MY_Controller
             return;
         }
 
-        $status = $this->teks('status_rekonsiliasi');
+        // Rekonsiliasi hanya wewenang Administrator. Unit tidak boleh menandai
+        // SELESAI lewat form biasa; nilai status/catatan dipertahankan apa adanya.
+        if ($this->bolehRekonsiliasi()) {
+            $status  = $this->teks('status_rekonsiliasi');
+            $catatan = $this->teks('catatan_rekonsiliasi') ?: null;
+        } else {
+            $status  = $lama ? $lama->status_rekonsiliasi : 'BELUM';
+            $catatan = $lama ? $lama->catatan_rekonsiliasi : null;
+        }
 
         $data = [
             'tahun'                => (int) $this->teks('tahun') ?: $this->tahunAktif(),
@@ -261,7 +327,7 @@ class Objektif extends MY_Controller
             'id_proses'            => $this->angka('id_proses'),
             'id_lingkup'           => $this->angka('id_lingkup'),
             'status_rekonsiliasi'  => in_array($status, ['BELUM', 'SELESAI'], true) ? $status : 'BELUM',
-            'catatan_rekonsiliasi' => $this->teks('catatan_rekonsiliasi') ?: null,
+            'catatan_rekonsiliasi' => $catatan,
             'status'               => 1,
             'id_upk'               => $this->aksesSemuaUnit() ? $this->angka('id_upk') : $this->unitPaksa(),
         ];
@@ -280,7 +346,7 @@ class Objektif extends MY_Controller
         $this->pesan(
             $ok
                 ? 'Objektif <strong>' . html_escape($indikator) . '</strong> '
-                  . ($id ? 'berhasil diubah.' : 'berhasil ditambahkan.')
+                . ($id ? 'berhasil diubah.' : 'berhasil ditambahkan.')
                 : 'Gagal menyimpan objektif.',
             $ok ? 'success' : 'danger'
         );
@@ -367,6 +433,7 @@ class Objektif extends MY_Controller
             'lingkup_list' => $this->Model_mri_lingkup->getLingkup($tahun),
             'boleh_tulis'  => $this->bolehAdmin()
                 || $this->Model_mri_pengaturan->bolehUbah('objektif_risiko', $tahun),
+            'boleh_admin'  => $this->bolehRekonsiliasi(),
         ]);
     }
 
@@ -417,7 +484,8 @@ class Objektif extends MY_Controller
             // "1.500.000,50" -> format Indonesia
             $nilai = str_replace('.', '', $nilai);
             $nilai = str_replace(',', '.', $nilai);
-        } elseif ($koma === false && substr_count($nilai, '.') === 1
+        } elseif (
+            $koma === false && substr_count($nilai, '.') === 1
             && preg_match('/^\d{1,3}\.\d{3}$/', $nilai)
         ) {
             // "500.000" / "1.000" -> ribuan, bukan desimal

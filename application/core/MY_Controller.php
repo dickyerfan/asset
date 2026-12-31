@@ -68,6 +68,58 @@ class MY_Controller extends CI_Controller
     }
 
     /**
+     * Role unit (UPK/PIC bagian): terikat pada satu unit dan bukan akun
+     * langganan. Role lintas unit (Administrator/Keuangan/Publik/Auditor)
+     * tidak termasuk di sini.
+     */
+    protected function roleUnit()
+    {
+        $b = $this->bagian();
+        return $b !== '' && $b !== 'Langgan' && !$this->aksesSemuaUnit();
+    }
+
+    /**
+     * Siapa yang boleh mengisi identifikasi risiko + inherent dan residual.
+     * UPK/PIC unit mengisi unitnya sendiri; Administrator sebagai superuser.
+     * Role lintas unit lain (Keuangan/Publik/Auditor) hanya membaca.
+     */
+    protected function bolehIsiRisiko()
+    {
+        return $this->bagian() === 'Administrator' || $this->roleUnit();
+    }
+
+    /**
+     * Hanya Administrator/Tim Satgas MR yang menetapkan nilai & keputusan
+     * evaluasi risiko. UPK/PIC dan role lain hanya membaca hasilnya.
+     */
+    protected function bolehEvaluasi()
+    {
+        return $this->bagian() === 'Administrator';
+    }
+
+    /** Hanya Administrator yang boleh memverifikasi analisa. */
+    protected function bolehVerifikasi()
+    {
+        return $this->bagian() === 'Administrator';
+    }
+
+    /** Administrator & Auditor boleh membuka antrean verifikasi (Auditor baca-saja). */
+    protected function bolehLihatVerifikasi()
+    {
+        return in_array($this->bagian(), ['Administrator', 'Auditor'], true);
+    }
+
+    /**
+     * Hanya Administrator yang boleh merekonsiliasi objektif RKAP.
+     * Rekonsiliasi = mengonfirmasi angka RKAP dan mengunci objektif dari
+     * perubahan unit. UPK/PIC cukup mengisi, tidak menandai SELESAI sendiri.
+     */
+    protected function bolehRekonsiliasi()
+    {
+        return $this->bagian() === 'Administrator';
+    }
+
+    /**
      * Unit yang dipaksa pada query. null = tanpa batasan (akses menyeluruh).
      * @return int|null
      */

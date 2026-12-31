@@ -72,6 +72,10 @@ class Panduan extends MY_Controller
                 ->join('mri_register r', 'r.id_register = p.id_register')
                 ->where('r.tahun', $tahun)
                 ->where('p.status_laksana', 'BELUM')->count_all_results(),
+            'perlakuan_disetujui' => (int) $this->db->from('mri_perlakuan p')
+                ->join('mri_register r', 'r.id_register = p.id_register')
+                ->where('r.tahun', $tahun)
+                ->where('p.status_verifikasi', 'DISETUJUI')->count_all_results(),
             'monitoring'     => (int) $this->db->where('tahun', $tahun)->count_all_results('mri_monitoring'),
             'laporan'        => (int) $this->db->where('tahun', $tahun)->count_all_results('mri_laporan'),
         ];

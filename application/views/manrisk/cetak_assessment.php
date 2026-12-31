@@ -1,6 +1,13 @@
 <?php
 
 /**
+ * DEPRECATED — tidak dipakai lagi sejak 11 Des 2026.
+ *
+ * Cetak Risk Assessment kini memakai Dompdf melalui
+ * application/views/manrisk/cetak_assessment_pdf.php (controller
+ * Assessment::cetak_pdf). Berkas ini disimpan hanya sebagai rujukan
+ * tata letak lama (dialog cetak browser).
+ *
  * Cetak Risk Assessment — halaman mandiri tanpa sidebar.
  * Dibuka di tab baru dari tombol "Cetak / PDF" lalu disimpan sebagai PDF
  * melalui dialog cetak browser (A4 landscape).
@@ -182,7 +189,7 @@ $rp = function ($angka) {
                             <br><em><?= $teks($r->objektif) ?></em>
                         <?php endif; ?>
                     </td>
-                    <td><?= html_escape($r->risiko) ?></td>
+                    <td><?= html_escape($r->peristiwa_risiko) ?></td>
                     <td><?= $teks($r->sumber_risiko) ?></td>
                     <td><?= $teks($r->penyebab) ?></td>
                     <td><?= $teks($r->dampak) ?></td>

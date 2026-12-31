@@ -9,6 +9,13 @@ defined('BASEPATH') or exit('No direct script access allowed');
  * Perlakuan → Monitoring). Tombol "Susun Laporan Otomatis" membuat draf
  * lengkap; pengguna hanya perlu meninjau dan mengubah bagian yang memang
  * membutuhkan penilaian manusia.
+ *
+ * Pemetaan materi (tanpa struktur/field baru): empat jenis existing di
+ * atas dipadukan dengan BPKP 07 (register+peta, profil risiko semesteran,
+ * pelaksanaan MR semesteran, laporan tahunan) dan CRMO (Profil Satuan
+ * Organisasi, Profil Perusahaan, Monitoring Perlakuan Risiko per
+ * triwulan; akhir tahun menjadi kelengkapan Laporan Tahunan). Klasifikasi
+ * itu dipakai sebagai label/isi lampiran pada jenis existing yang ada.
  */
 class Laporan extends MY_Controller
 {
@@ -24,6 +31,7 @@ class Laporan extends MY_Controller
         $this->load->model('Model_mri_register');
         $this->load->model('Model_mri_perlakuan');
         $this->load->model('Model_mri_lingkup');
+        $this->load->model('Model_mri_risk_owner');
         $this->load->library('form_validation');
     }
 
@@ -304,20 +312,40 @@ class Laporan extends MY_Controller
 
         $perlakuan = $this->Model_mri_perlakuan->getListPerlakuan((int) $l->tahun, $idUpk ?: null);
         $daftar = $this->Model_mri_register->getListDenganSkor(
-            array_merge(['tahun' => (int) $l->tahun], $f)
+            array_merge(['tahun' => (int) $l->tahun, 'diproses' => 1], $f)
         );
         $daftar = $this->lengkapiDaftarLaporan($daftar, $perlakuan);
 
         $this->load->library('Pdf');
+        $isTahunan = ($l->jenis_laporan === 'Tahunan');
         $this->pdf->setPaper('A4', 'portrait');
         $this->pdf->filename = 'Laporan_MR_' . preg_replace('/\s+/', '_', $l->jenis_laporan)
-            . '_TW' . (int) $l->triwulan . '_' . (int) $l->tahun . '.pdf';
+            . ($isTahunan ? '' : '_TW' . (int) $l->triwulan)
+            . '_' . (int) $l->tahun . '.pdf';
+
+        // Penandatangan: Disusun = Pemilik Risiko unit, Mengetahui = Direktur.
+        $ttdDirektur = $this->Model_mri_risk_owner->getTtdByKode('DIREKTUR');
+        $ttdPemilik  = null;
+        if ($idUpk) {
+            $ttdPemilik = $this->Model_mri_risk_owner->getTtdByKode('PJR_B' . $idUpk);
+            if (!$ttdPemilik) {
+                foreach ($this->Model_mri_risk_owner->getPetugasTtd(true) as $t) {
+                    if ((int) $t->id_bagian === $idUpk) {
+                        $ttdPemilik = $t;
+                        break;
+                    }
+                }
+            }
+        }
 
         $this->pdf->generate('manrisk/cetak_laporan_pdf', [
-            'title'     => 'LAPORAN ' . strtoupper($l->jenis_laporan) . ' MANAJEMEN RISIKO',
-            'laporan'   => $l,
-            'nama_unit' => $namaUnit,
-            'triwulan'  => 'TW' . (int) $l->triwulan,
+            'title'        => 'LAPORAN ' . strtoupper($l->jenis_laporan) . ' MANAJEMEN RISIKO',
+            'laporan'      => $l,
+            'nama_unit'    => $namaUnit,
+            'ttd_pemilik'  => $ttdPemilik,
+            'ttd_direktur' => $ttdDirektur,
+            'triwulan'  => $isTahunan ? 'Periode Tahun' : 'TW' . (int) $l->triwulan,
+            'jenis_label' => self::labelJenisLaporan($l->jenis_laporan, (bool) $idUpk),
             'data'      => [
                 'ringkasan'  => $this->Model_mri_dashboard->rangkum((int) $l->tahun, $f),
                 'daftar'     => $daftar,
@@ -375,7 +403,7 @@ class Laporan extends MY_Controller
     /** Catatan monitoring satu triwulan (opsional difilter unit). */
     private function ambilMonitoring($tahun, $triwulan, $idUpk = 0)
     {
-        $this->db->select('r.kode_risiko, r.risiko, m.*');
+        $this->db->select('r.kode_risiko, r.risiko, r.peristiwa_risiko, m.*');
         $this->db->from('mri_monitoring m');
         $this->db->join('mri_register r', 'r.id_register = m.id_register');
         $this->db->where('m.tahun', $tahun);
@@ -475,7 +503,7 @@ class Laporan extends MY_Controller
         if ($total > 0) {
             $auto['ringkasan_eksekutif'] = sprintf(
                 "Pada %s tahun %d, cakupan %s mencatat %d risiko. "
-                . "Sebaran residual: Tinggi %d, Sedang %d, Rendah %d. "
+                . "Sebaran residual: %s. "
                 . "Keputusan evaluasi: Accept %d, Monitor %d, Treat %d, Escalate %d. "
                 . "Progres perlakuan: selesai %d dari %d rencana, dalam proses %d, belum dimulai %d. "
                 . "Pada periode ini tercatat %d catatan monitoring: %d naik, %d turun, %d tetap.",
@@ -483,9 +511,7 @@ class Laporan extends MY_Controller
                 $tahun,
                 $namaUnit,
                 $total,
-                $this->angkaLevel($lvlRes, 'Tinggi'),
-                $this->angkaLevel($lvlRes, 'Sedang'),
-                $this->angkaLevel($lvlRes, 'Rendah'),
+                $this->teksSebaran($lvlRes),
                 isset($kep['Accept']) ? (int) $kep['Accept'] : 0,
                 isset($kep['Monitor']) ? (int) $kep['Monitor'] : 0,
                 isset($kep['Treat']) ? (int) $kep['Treat'] : 0,
@@ -531,12 +557,13 @@ class Laporan extends MY_Controller
             );
         }
 
-        // 3) Tujuan laporan — mengikuti jenis laporan
+        // 3) Tujuan laporan — mengikuti jenis laporan (pemetaan BPKP 07 +
+        //    CRMO di atas empat jenis existing; tanpa jenis/field baru).
         $tujuan = [
-            'Operasional' => 'Memberikan informasi berkala kepada pengelola risiko dan unit kerja mengenai perkembangan risiko, efektivitas kontrol, serta tindak lanjut pada triwulan yang dilaporkan.',
-            'Manajemen'   => 'Menjadi dasar pengambilan keputusan manajemen mengenai prioritas risiko, alokasi sumber daya, dan percepatan tindak lanjut.',
-            'Dewan Pengawas' => 'Memberikan gambaran kepada Dewan Pengawas mengenai profil risiko, efektivitas pengelolaan risiko, dan kepatuhan terhadap kebijakan manajemen risiko.',
-            'Tahunan'     => 'Menyajikan laporan tahunan manajemen risiko sebagai bentuk akuntabilitas penerapan SNI ISO 31000:2018.',
+            'Operasional' => 'Profil Satuan Organisasi (CRMO): memberikan informasi berkala kepada pengelola risiko dan unit kerja mengenai perkembangan risiko, efektivitas kontrol, serta tindak lanjut pada triwulan yang dilaporkan. Cakupan ini memuat register dan peta risiko unit (BPKP 07) serta monitoring perlakuan risiko unit pada triwulan berjalan.',
+            'Manajemen'   => 'Profil Perusahaan dan pelaksanaan manajemen risiko (CRMO/BPKP 07): menjadi dasar pengambilan keputusan manajemen mengenai prioritas risiko, alokasi sumber daya, dan percepatan tindak lanjut. Isi setara profil risiko dan pelaksanaan MR semesteran pada titik TW2/TW4.',
+            'Dewan Pengawas' => 'Profil Perusahaan untuk pengawasan (CRMO): memberikan gambaran kepada Dewan Pengawas mengenai profil risiko, efektivitas pengelolaan risiko—termasuk monitoring perlakuan risiko—dan kepatuhan terhadap kebijakan manajemen risiko.',
+            'Tahunan'     => 'Laporan tahunan manajemen risiko (BPKP 07): menyajikan status profil risiko dari waktu ke waktu (awal dan akhir tahun), realisasi mitigasi, hambatan, capaian serta tindak lanjut perbaikan kerangka/proses MR sebagai bentuk akuntabilitas penerapan SNI ISO 31000:2018. Laporan akhir tahun pada CRMO menjadi kelengkapan laporan tahunan ini.',
         ];
         $auto['tujuan_laporan'] = isset($tujuan[$jenis]) ? $tujuan[$jenis] : $tujuan['Operasional'];
 
@@ -571,7 +598,7 @@ class Laporan extends MY_Controller
                     '%d. %s — %s (residual %d, %s)',
                     $i + 1,
                     $r->kode_risiko,
-                    $this->ringkasTeks($r->risiko, 90),
+                    $this->ringkasTeks($this->peristiwaRisiko($r), 90),
                     (int) $r->nilai_residual,
                     (string) $r->level_residual
                 );
@@ -595,7 +622,7 @@ class Laporan extends MY_Controller
                     '%d. %s — %s (residual %s)',
                     $i + 1,
                     $r->kode_risiko,
-                    $this->ringkasTeks($r->risiko, 80),
+                    $this->ringkasTeks($this->peristiwaRisiko($r), 80),
                     $r->nilai_residual !== null ? $r->nilai_residual : '-'
                 );
             }
@@ -640,12 +667,15 @@ class Laporan extends MY_Controller
         $auto['evaluasi_tindak_lanjut'] = implode("\n", $baris);
 
         // 9) Kesimpulan
-        $tinggi = $this->angkaLevel($lvlRes, 'Tinggi');
-        $sedang = $this->angkaLevel($lvlRes, 'Sedang');
+        $sangatTinggi = $this->angkaLevel($lvlRes, 'Sangat Tinggi');
+        $tinggi       = $this->angkaLevel($lvlRes, 'Tinggi');
+        $sedang       = $this->angkaLevel($lvlRes, 'Sedang');
+        $prioritas    = $sangatTinggi + $tinggi;
         $kesimpulan = sprintf(
-            'Dari %d risiko pada %s, %d berada pada level residual Tinggi dan %d Sedang. ',
+            'Dari %d risiko pada %s, %d berada pada level residual Sangat Tinggi, %d Tinggi, dan %d Sedang. ',
             $total,
             $namaUnit,
+            $sangatTinggi,
             $tinggi,
             $sedang
         );
@@ -663,10 +693,10 @@ class Laporan extends MY_Controller
                 count($overdue)
             );
         }
-        if ($tinggi > 0) {
-            $kesimpulan .= 'Risiko level Tinggi perlu menjadi prioritas tindak lanjut dan pemantauan pada triwulan berikutnya.';
+        if ($prioritas > 0) {
+            $kesimpulan .= 'Risiko level Tinggi dan Sangat Tinggi perlu menjadi prioritas tindak lanjut dan pemantauan pada triwulan berikutnya.';
         } elseif ($total > 0) {
-            $kesimpulan .= 'Tidak ada risiko residual pada level Tinggi; pemantauan tetap dilakukan agar level risiko tidak meningkat.';
+            $kesimpulan .= 'Tidak ada risiko residual pada level Tinggi maupun Sangat Tinggi; pemantauan tetap dilakukan agar level risiko tidak meningkat.';
         } else {
             $kesimpulan .= 'Belum ada risiko yang dapat disimpulkan pada periode ini.';
         }
@@ -696,7 +726,7 @@ class Laporan extends MY_Controller
                 $baris[] = sprintf(
                     '- %s — %s (keputusan: %s)',
                     $r->kode_risiko,
-                    $this->ringkasTeks($r->risiko, 90),
+                    $this->ringkasTeks($this->peristiwaRisiko($r), 90),
                     $r->keputusan ?: '-'
                 );
             }
@@ -707,13 +737,39 @@ class Laporan extends MY_Controller
 
         // 11) Sumber catatan
         $auto['sumber_catatan'] = sprintf(
-            'Sumber data: Risk Register, Analisis Risiko, Evaluasi Risiko, Perlakuan Risiko, dan Monitoring. '
+            'Sumber data: Risk Register (register dan peta risiko, BPKP 07), Analisis Risiko, Evaluasi Risiko, Perlakuan Risiko, dan Monitoring (monitoring perlakuan risiko, CRMO). '
             . 'Disusun otomatis dari Sistem Manajemen Risiko Perumdam Ijen Tirta pada %s. '
             . 'Laporan ini merupakan draf yang perlu ditinjau sebelum disahkan.',
             date('d-m-Y H:i')
         );
 
         return $auto;
+    }
+
+    /**
+     * Label klasifikasi materi untuk satu jenis laporan existing.
+     * BPKP 07 + CRMO dipetakan sebagai label di atas empat jenis yang ada;
+     * tidak menambah jenis/field baru. Dipakai pada kop PDF agar pembaca
+     * langsung melihat padanan materinya.
+     */
+    private static function labelJenisLaporan($jenis, $adaUnit)
+    {
+        $label = [
+            'Operasional'    => 'Profil Satuan Organisasi (CRMO) · Register & peta risiko unit (BPKP 07) · Monitoring Perlakuan Risiko unit',
+            'Manajemen'      => 'Profil Perusahaan (CRMO) · Profil risiko & pelaksanaan MR (BPKP 07, setara semesteran pada TW2/TW4)',
+            'Dewan Pengawas' => 'Profil Perusahaan untuk pengawasan (CRMO) · Monitoring Perlakuan Risiko',
+            'Tahunan'        => 'Laporan Tahunan MR (BPKP 07) · Kelengkapan akhir tahun Profil Perusahaan & Monitoring Perlakuan (CRMO)',
+        ];
+        return isset($label[$jenis]) ? $label[$jenis] : '';
+    }
+
+    /** Peristiwa risiko untuk teks/PDF; jatuh ke rumusan risiko lama bila kosong. */
+    private function peristiwaRisiko($r)
+    {
+        if (!empty($r->peristiwa_risiko)) {
+            return $r->peristiwa_risiko;
+        }
+        return isset($r->risiko) ? $r->risiko : '';
     }
 
     /** Lingkup aktif untuk satu unit (atau konsolidasi). */
@@ -750,6 +806,22 @@ class Laporan extends MY_Controller
     private function angkaLevel($sebaran, $nama)
     {
         return isset($sebaran[$nama]) ? (int) $sebaran[$nama] : 0;
+    }
+
+    /**
+     * Sebaran level menjadi kalimat pendek, mis. "Sangat Tinggi 1, Tinggi 3,
+     * Sedang 5". Jumlah level mengikuti mri_tingkat_risiko sehingga tetap
+     * benar bila skala diubah lagi.
+     */
+    private function teksSebaran($sebaran)
+    {
+        $bagian = [];
+        foreach ($sebaran as $nama => $n) {
+            if ((int) $n > 0) {
+                $bagian[] = $nama . ' ' . (int) $n;
+            }
+        }
+        return $bagian ? implode(', ', $bagian) : 'belum ada risiko teranalisis';
     }
 
     /** Ringkas teks panjang menjadi satu paragraf pendek. */
