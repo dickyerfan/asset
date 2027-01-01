@@ -226,12 +226,13 @@ class Perkembangan extends MY_Controller
                 $jml_bulan = count($bulan_ada);
                 // Tahun tanpa data: semua metrik kosong (null), bukan 0.
                 $hasil[$tahun] = [
-                    'pendapatan' => $jml_bulan ? $pendapatan : null,
-                    'pemakaian'  => $jml_bulan ? $pemakaian : null,
-                    'pelanggan'  => $jml_bulan ? $total_pelanggan_bulan / $jml_bulan : null,
-                    'pola'       => ($jml_bulan && $total_pelanggan_bulan > 0) ? $pemakaian / $total_pelanggan_bulan : null,
-                    'bulan'      => $jml_bulan,
-                    'upk'        => count($upk_ada),
+                    'pendapatan'       => $jml_bulan ? $pendapatan : null,
+                    'pemakaian'        => $jml_bulan ? $pemakaian : null,
+                    'pelanggan'        => $jml_bulan ? $total_pelanggan_bulan / $jml_bulan : null,
+                    'pelanggan_total'  => $jml_bulan ? $total_pelanggan_bulan : null,
+                    'pola'             => ($jml_bulan && $total_pelanggan_bulan > 0) ? $pemakaian / $total_pelanggan_bulan : null,
+                    'bulan'            => $jml_bulan,
+                    'upk'              => count($upk_ada),
                 ];
             }
         }

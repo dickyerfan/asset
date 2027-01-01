@@ -30,7 +30,8 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                                     <th>Tahun</th>
                                     <th class="text-right">Total Pendapatan</th>
                                     <th class="text-right">Total Pemakaian Air</th>
-                                    <th class="text-right">Pelanggan (rata-rata/bulan)</th>
+                                    <th class="text-right">Total Pelanggan</th>
+                                    <th class="text-right">Pelanggan (rata-rata)</th>
                                     <th class="text-right">Pola Konsolidasi</th>
                                     <th class="text-right">Bulan / UPK</th>
                                 </tr>
@@ -49,6 +50,7 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                                         </td>
                                         <td class="text-right"><?= $ada ? $rupiah($k['pendapatan']) : '-'; ?></td>
                                         <td class="text-right"><?= $ada ? $angka($k['pemakaian']) . ' m&sup3;' : '-'; ?></td>
+                                        <td class="text-right"><?= $ada ? $angka($k['pelanggan_total']) : '-'; ?></td>
                                         <td class="text-right"><?= $ada ? $angka($k['pelanggan']) : '-'; ?></td>
                                         <td class="text-right"><?= $ada ? $angka($k['pola'], 2) : '-'; ?></td>
                                         <td class="text-right"><?= $ada ? (int) $k['bulan'] . ' / ' . (int) $k['upk'] : '0'; ?></td>
@@ -63,7 +65,7 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                             <div class="col-lg-6 mb-3">
                                 <div class="card card-outline card-secondary h-100 mb-0">
                                     <div class="card-header py-2">
-                                        <h6 class="mb-0"><?= html_escape($kc['label']); ?> per Tahun</h6>
+                                        <h6 class="mb-0"><?= $kk === 'pelanggan' ? 'Pelanggan rata2 pertahun' : html_escape($kc['label']) . ' per Tahun'; ?></h6>
                                     </div>
                                     <div class="card-body py-2">
                                         <div style="position:relative;height:230px;">
@@ -134,19 +136,14 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                         <div class="card card-outline card-secondary mb-2">
                             <div class="card-header py-2" id="headingKonsolidasi<?= (int) $tahun; ?>">
                                 <h6 class="mb-0">
-                                    <button class="btn btn-link btn-block text-left p-0 font-weight-bold text-dark" type="button"
-                                        data-toggle="collapse"
-                                        data-target="#panelKonsolidasi<?= (int) $tahun; ?>"
-                                        aria-expanded="<?= $buka ? 'true' : 'false'; ?>"
-                                        aria-controls="panelKonsolidasi<?= (int) $tahun; ?>">
+                                    <button class="btn btn-link btn-block text-left p-0 font-weight-bold text-dark" type="button" data-toggle="collapse" data-target="#panelKonsolidasi<?= (int) $tahun; ?>" aria-expanded="<?= $buka ? 'true' : 'false'; ?>" aria-controls="panelKonsolidasi<?= (int) $tahun; ?>">
                                         Tahun <?= (int) $tahun; ?>
                                         <span class="badge badge-secondary ml-1"><?= (int) $bulan_terdata; ?> bulan terdata</span>
                                         <i class="fas fa-chevron-down float-right mt-1"></i>
                                     </button>
                                 </h6>
                             </div>
-                            <div id="panelKonsolidasi<?= (int) $tahun; ?>" class="collapse <?= $buka ? 'show' : ''; ?>"
-                                aria-labelledby="headingKonsolidasi<?= (int) $tahun; ?>">
+                            <div id="panelKonsolidasi<?= (int) $tahun; ?>" class="collapse <?= $buka ? 'show' : ''; ?>" aria-labelledby="headingKonsolidasi<?= (int) $tahun; ?>">
                                 <div class="card-body p-2">
                                     <div class="table-responsive">
                                         <table class="table table-sm table-bordered table-striped mb-0">
@@ -231,40 +228,40 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                     <?php else : ?>
                         <!-- Ringkasan tahun aktif (hanya bila tahun terpilih punya data) -->
                         <?php if (!empty($bulan_rows)) : ?>
-                        <div class="row mb-3">
-                            <div class="col-md-3 col-6">
-                                <div class="small-box bg-info">
-                                    <div class="inner">
-                                        <h4><?= $angka($ringkas['pelanggan']); ?></h4>
-                                        <p>Rata-rata Pelanggan <?= (int) $tahun_aktif; ?></p>
+                            <div class="row mb-3">
+                                <div class="col-md-3 col-6">
+                                    <div class="small-box bg-info">
+                                        <div class="inner">
+                                            <h4><?= $angka($ringkas['pelanggan']); ?></h4>
+                                            <p>Rata-rata Pelanggan <?= (int) $tahun_aktif; ?></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="small-box bg-success">
+                                        <div class="inner">
+                                            <h5><?= $rupiah($ringkas['pendapatan']); ?></h5>
+                                            <p>Total Pendapatan <?= (int) $tahun_aktif; ?></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="small-box bg-primary">
+                                        <div class="inner">
+                                            <h4><?= $angka($ringkas['pemakaian']); ?> <small>m&sup3;</small></h4>
+                                            <p>Total Pemakaian Air <?= (int) $tahun_aktif; ?></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="small-box bg-warning">
+                                        <div class="inner">
+                                            <h4><?= $angka($ringkas['pola'], 2); ?></h4>
+                                            <p>Rata-rata Pola Konsumsi <?= (int) $tahun_aktif; ?></p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-3 col-6">
-                                <div class="small-box bg-success">
-                                    <div class="inner">
-                                        <h5><?= $rupiah($ringkas['pendapatan']); ?></h5>
-                                        <p>Total Pendapatan <?= (int) $tahun_aktif; ?></p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-3 col-6">
-                                <div class="small-box bg-primary">
-                                    <div class="inner">
-                                        <h4><?= $angka($ringkas['pemakaian']); ?> <small>m&sup3;</small></h4>
-                                        <p>Total Pemakaian Air <?= (int) $tahun_aktif; ?></p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-3 col-6">
-                                <div class="small-box bg-warning">
-                                    <div class="inner">
-                                        <h4><?= $angka($ringkas['pola'], 2); ?></h4>
-                                        <p>Rata-rata Pola Konsumsi <?= (int) $tahun_aktif; ?></p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                         <?php else : ?>
                             <div class="alert alert-info">
                                 <i class="fas fa-info-circle mr-1"></i>
@@ -513,9 +510,9 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                         if (config.decimals) {
                             return monevFormatNumber(value, config.decimals);
                         }
-                        return Math.abs(value) >= 1e3
-                            ? monevCompactNumber(value) + config.suffix
-                            : monevFormatNumber(value, 0) + config.suffix;
+                        return Math.abs(value) >= 1e3 ?
+                            monevCompactNumber(value) + config.suffix :
+                            monevFormatNumber(value, 0) + config.suffix;
                     }
                 };
                 if (values.length) {
@@ -687,7 +684,9 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                             }, $konsolidasi))) ?>;
             var cfg = [{
                 id: 'chart_kons_pelanggan',
-                data: <?= json_encode(array_values(array_map(function ($k) { return $k['pelanggan']; }, $konsolidasi))) ?>,
+                data: <?= json_encode(array_values(array_map(function ($k) {
+                            return $k['pelanggan'];
+                        }, $konsolidasi))) ?>,
                 warna: 'rgba(23,162,184,1)',
                 isi: 'rgba(23,162,184,0.6)',
                 suffix: ''
@@ -705,7 +704,9 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                 suffix: ' m3'
             }, {
                 id: 'chart_kons_pola',
-                data: <?= json_encode(array_values(array_map(function ($k) { return $k['pola']; }, $konsolidasi))) ?>,
+                data: <?= json_encode(array_values(array_map(function ($k) {
+                            return $k['pola'];
+                        }, $konsolidasi))) ?>,
                 warna: 'rgba(255,193,7,1)',
                 isi: 'rgba(255,193,7,0.6)',
                 suffix: '',
@@ -722,11 +723,11 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                 }).map(Number);
                 var yTicks = {
                     callback: function(value) {
-                        var label = c.decimals
-                            ? monevFormatNumber(value, c.decimals)
-                            : (Math.abs(value) >= 1e3
-                                ? monevCompactNumber(value)
-                                : monevFormatNumber(value, 0));
+                        var label = c.decimals ?
+                            monevFormatNumber(value, c.decimals) :
+                            (Math.abs(value) >= 1e3 ?
+                                monevCompactNumber(value) :
+                                monevFormatNumber(value, 0));
                         return label + c.suffix;
                     }
                 };
