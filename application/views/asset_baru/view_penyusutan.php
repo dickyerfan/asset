@@ -29,8 +29,11 @@ $param_cetak = array_filter(array(
                         <a href="<?= base_url('asset_baru/penyusutan_detail') ?>" class="btn btn-primary btn-sm">
                             <i class="fas fa-sitemap"></i> Penyusutan Laporan
                         </a>
-                        <a href="<?= base_url('asset_baru/penyusutan/ekspor?' . http_build_query($param_cetak)) ?>" class="btn btn-success btn-sm">
+                        <!-- <a href="<?= base_url('asset_baru/penyusutan/ekspor?' . http_build_query($param_cetak)) ?>" class="btn btn-success btn-sm">
                             <i class="fas fa-file-csv"></i> Ekspor CSV
+                        </a> -->
+                        <a href="<?= base_url('asset_baru/penyusutan/ekspor_excel?' . http_build_query($param_cetak)) ?>" class="btn btn-success btn-sm">
+                            <i class="fas fa-file-excel"></i> Ekspor Excel
                         </a>
                         <?php if ($boleh_cetak) : ?>
                             <a href="<?= base_url('asset_baru/penyusutan/cetak?' . http_build_query($param_cetak)) ?>" target="_blank" class="btn btn-secondary btn-sm">

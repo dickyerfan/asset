@@ -39,8 +39,15 @@ $jumlah_dash    = function ($nilai) {
                         </small>
                     </div>
                     <div>
-                        <a href="<?= $cetak ?>" target="_blank" class="btn btn-secondary btn-sm">
-                            <i class="fas fa-print"></i> Cetak
+                        <!-- <a href="<?= $cetak ?>" target="_blank" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-print"></i> Cetak PDF
+                        </a> -->
+                        <?php
+                        $param_xls = $param;
+                        $ekspor_xls = base_url('asset_baru/penyusutan_detail/ekspor_excel?' . http_build_query($param_xls));
+                        ?>
+                        <a href="<?= $ekspor_xls ?>" class="btn btn-success btn-sm">
+                            <i class="fas fa-file-excel"></i> Ekspor Excel
                         </a>
                         <a href="<?= $kembali ?>" class="btn btn-light btn-sm">
                             <i class="fas fa-arrow-left"></i> Kembali
@@ -159,6 +166,21 @@ $jumlah_dash    = function ($nilai) {
                                     <td class="text-right ab-angka"><?= ab_angka($gol['total']['nilai_buku']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
+                            <?php
+                            $nbv_total = (float) $total['hp_awal'] - (float) $total['akm_awal'];
+                            ?>
+                            <tr class="table-dark font-weight-bold">
+                                <td colspan="5" class="text-right">Total Keseluruhan</td>
+                                <td class="text-right ab-angka"><?= ab_angka($total['hp_awal']) ?></td>
+                                <td class="text-right ab-angka"><?= ab_angka($total['penambahan']) ?></td>
+                                <td class="text-right ab-angka"><?= ab_angka($total['pengurangan']) ?></td>
+                                <td class="text-right ab-angka"><?= ab_angka($total['hp_akhir']) ?></td>
+                                <td class="text-right ab-angka"><?= ab_angka($total['akm_awal']) ?></td>
+                                <td class="text-right ab-angka"><?= ab_angka($nbv_total) ?></td>
+                                <td class="text-right ab-angka"><?= $jumlah_dash($total['penyusutan']) ?></td>
+                                <td class="text-right ab-angka"><?= ab_angka($total['akm_akhir']) ?></td>
+                                <td class="text-right ab-angka"><?= ab_angka($total['nilai_buku']) ?></td>
+                            </tr>
                         </tfoot>
                     </table>
                 </div>

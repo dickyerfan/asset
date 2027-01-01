@@ -7,6 +7,14 @@ $tautan = function ($jalan, $golongan, $kelompok = '') use ($tahun_lap) {
 
     return base_url('asset_baru/penyusutan_detail/' . $jalan . '?' . http_build_query($param));
 };
+$tautan_xls = function ($golongan, $kelompok = '') use ($tahun_lap) {
+    $param = array('tahun' => (int) $tahun_lap, 'golongan' => $golongan);
+    if ($kelompok !== '') {
+        $param['kelompok'] = $kelompok;
+    }
+
+    return base_url('asset_baru/penyusutan_detail/ekspor_excel?' . http_build_query($param));
+};
 ?>
 <section class="content">
     <div class="container-fluid">
@@ -26,7 +34,7 @@ $tautan = function ($jalan, $golongan, $kelompok = '') use ($tahun_lap) {
                     </div>
                     <div>
                         <a href="<?= base_url('asset_baru/penyusutan_detail/lihat?tahun=' . (int) $tahun_lap) ?>" class="btn btn-secondary btn-sm">
-                            <i class="fas fa-list"></i> Lihat Semua Aset
+                            <i class="fas fa-print"></i> Cetak Laporan Lengkap
                         </a>
                         <a href="<?= base_url('asset_baru/penyusutan') ?>" class="btn btn-primary btn-sm">
                             <i class="fas fa-arrow-left"></i> Kembali ke Penyusutan Utama
@@ -81,6 +89,9 @@ $tautan = function ($jalan, $golongan, $kelompok = '') use ($tahun_lap) {
                                         <a href="<?= $tautan('cetak', $golongan) ?>" target="_blank" class="btn btn-secondary btn-sm" title="Cetak golongan">
                                             <i class="fas fa-print"></i>
                                         </a>
+                                        <a href="<?= $tautan_xls($golongan) ?>" class="btn btn-success btn-sm" title="Ekspor Excel golongan">
+                                            <i class="fas fa-file-excel"></i>
+                                        </a>
                                     </div>
                                 </div>
                             </div>
@@ -117,6 +128,9 @@ $tautan = function ($jalan, $golongan, $kelompok = '') use ($tahun_lap) {
                                                             </a>
                                                             <a href="<?= $tautan('cetak', $golongan, $kelompok) ?>" target="_blank" class="btn btn-secondary btn-sm" title="Cetak">
                                                                 <i class="fas fa-print"></i>
+                                                            </a>
+                                                            <a href="<?= $tautan_xls($golongan, $kelompok) ?>" class="btn btn-success btn-sm" title="Ekspor Excel">
+                                                                <i class="fas fa-file-excel"></i>
                                                             </a>
                                                         </td>
                                                     </tr>

@@ -232,6 +232,21 @@
                     <td class="kanan"><?= ab_angka($gol['total']['nilai_buku']) ?></td>
                 </tr>
             <?php endforeach; ?>
+            <?php
+            $nbv_total = (float) $total['hp_awal'] - (float) $total['akm_awal'];
+            ?>
+            <tr class="total" style="background:#d9d9d9;">
+                <td colspan="5" class="kanan">Total Keseluruhan</td>
+                <td class="kanan"><?= ab_angka($total['hp_awal']) ?></td>
+                <td class="kanan"><?= ab_angka($total['penambahan']) ?></td>
+                <td class="kanan"><?= ab_angka($total['pengurangan']) ?></td>
+                <td class="kanan"><?= ab_angka($total['hp_akhir']) ?></td>
+                <td class="kanan"><?= ab_angka($total['akm_awal']) ?></td>
+                <td class="kanan"><?= ab_angka($nbv_total) ?></td>
+                <td class="kanan"><?= $jumlah_dash($total['penyusutan']) ?></td>
+                <td class="kanan"><?= ab_angka($total['akm_akhir']) ?></td>
+                <td class="kanan"><?= ab_angka($total['nilai_buku']) ?></td>
+            </tr>
         </tfoot>
     </table>
 
