@@ -1,7 +1,6 @@
-# PANDUAN PENGISIAN EVALUASI RKAP UNTUK UPK
+# PANDUAN PENGISIAN EVALUASI KINERJA UNTUK UPK
 
 **Aplikasi:** Monitoring & Evaluasi RKAP UPK — Perumdam Ijen Tirta Bondowoso
-**Modul:** `monev` (menu Monitoring & Evaluasi)
 **Untuk:** Kepala UPK dan petugas UPK yang ditunjuk mengisi evaluasi
 
 ---
@@ -15,7 +14,7 @@ Aplikasi ini dipakai untuk **melaporkan realisasi bulanan UPK** dan membandingka
 - status tiap indikator (Tercapai / Perlu Perhatian / Tidak Tercapai),
 - skor kinerja UPK.
 
-Aplikasi **bukan tempat membuat target baru**. Angka target mengikuti dokumen RKAP yang berlaku. Tugas UPK adalah mengisi realisasi dengan benar, lalu menjelaskan bila ada yang tidak tercapai.
+Angka target mengikuti dokumen RKAP yang berlaku. Tugas utama UPK adalah **mengisi target RKAP** lewat menu **Target RKAP** dan mengisi realisasi dengan benar, lalu menjelaskan bila ada yang tidak tercapai. Target wajib diisi oleh UPK selama periode masih BUKA dan evaluasi masih Draft/Revisi.
 
 > **Penting:** data yang sudah **disubmit** dan **disetujui** tidak bisa diubah sendiri oleh UPK. Isi dengan teliti sebelum submit.
 
@@ -23,7 +22,7 @@ Aplikasi **bukan tempat membuat target baru**. Angka target mengikuti dokumen RK
 
 ## 2. Sebelum mulai, siapkan data ini
 
-1. **Bulan yang akan dievaluasi.** Aplikasi secara default membuka **bulan sebelumnya** (contoh: pada Desember 2026 yang dibuka adalah November 2026).
+1. **Bulan yang akan dievaluasi.** Aplikasi secara default membuka **bulan sebelumnya** (contoh: pada Februari 2027 yang dibuka adalah Januari 2027).
 2. **Angka realisasi 11 indikator** untuk bulan tersebut, sesuai sumber data resmi (rekening, penagihan, meter, keuangan).
 3. **Penjelasan penyebab** untuk indikator yang tidak mencapai target.
 4. **Daftar permasalahan** yang dihadapi di lapangan.
@@ -35,7 +34,7 @@ Siapkan dalam satu lembar kerja sebelum membuka aplikasi, agar pengisian tidak t
 ## 3. Alur singkat pengisian
 
 ```
-Login  →  Dashboard  →  Target RKAP  →  Evaluasi UPK  →  Isi realisasi + analisis
+Login  →  Dashboard Kinerja  →  Target RKAP  →  Input Evaluasi  →  Isi realisasi + analisis
       →  Simpan Draft  →  Periksa ulang  →  Submit  →  Tunggu review SPI
       →  (Jika dikembalikan) perbaiki  →  Submit ulang  →  Disetujui
 ```
@@ -53,9 +52,11 @@ Status evaluasi yang akan Anda lihat:
 
 ## 4. Langkah 1 — Login
 
-1. Buka aplikasi, lalu login memakai **username dan password UPK Anda**.
-2. Setelah masuk, pilih menu **Monitoring & Evaluasi** di sidebar.
+1. Buka aplikasi dengan link 192.168.55.6 (jika menggunakan jaringan WIFI Kantor) atau link 36.67.227.246 (jika menggunakan jaringan di luar kantor), lalu login memakai **username dan password UPK Anda**.
+2. Setelah masuk, pilih menu **Evaluasi Kinerja** di sidebar.
 3. Klik **Dashboard Kinerja**.
+
+Menu yang tersedia untuk UPK: **Dashboard Kinerja**, **Perkembangan UPK**, **Target RKAP**, **Input Evaluasi**, **Laporan Bulanan**, dan **Perbandingan Bulanan**.
 
 Di dashboard UPK Anda akan terlihat ringkasan periode, status evaluasi, skor, dan jumlah tindak lanjut yang belum selesai.
 
@@ -63,16 +64,14 @@ Di dashboard UPK Anda akan terlihat ringkasan periode, status evaluasi, skor, da
 
 ---
 
-## 5. Langkah 2 — Periksa Target RKAP
+## 5. Langkah 2 — Isi Target RKAP
 
 Menu: **Target RKAP**
 
 1. Pilih **Bulan** dan **Tahun** yang akan dievaluasi, lalu klik **Tampilkan**.
-2. Periksa 11 baris indikator. Kolom **Target RKAP** berisi target bulan tersebut.
+2. Isi atau periksa 11 baris indikator. Kolom **Target RKAP** berisi target bulan tersebut.
 3. Cocokkan dengan dokumen RKAP resmi UPK Anda.
-4. Jika ada target yang **kosong atau salah**, jangan diamkan:
-   - laporkan ke Administrator, atau
-   - isi/perbaiki sesuai angka resmi bila form masih terbuka (status masih Draft/Revisi dan periode BUKA).
+4. **Target wajib diisi oleh UPK.** Jika ada target yang **kosong atau salah**, perbaiki sendiri lewat menu ini sesuai angka resmi, lalu simpan. Jika belum yakin dengan angka resmi, konfirmasikan ke Administrator sebelum mengisi.
 
 **Catatan penting:**
 
@@ -82,9 +81,9 @@ Menu: **Target RKAP**
 
 ---
 
-## 6. Langkah 3 — Isi realisasi di menu Evaluasi UPK
+## 6. Langkah 3 — Isi realisasi di menu Input Evaluasi
 
-Menu: **Evaluasi UPK** → klik **Input** pada baris UPK dan periode Anda.
+Menu: **Input Evaluasi** → klik **Input Evaluasi** pada baris UPK dan periode Anda.
 
 Halaman ini menampilkan:
 
@@ -133,7 +132,7 @@ Klik tombol **Analisis** pada baris indikator. Akan muncul dua kotak:
 
 ### Contoh analisis yang baik
 
-> "Realisasi pendapatan 92% dari target karena pemakaian pelanggan industri turun dan penagihan mundur akibat cuti bersama. Piutang yang belum tertagih Rp18 juta."
+> "Realisasi pendapatan 92% dari target karena pemakaian pelanggan rumah tangga turun dan penagihan mundur akibat cuti bersama. Piutang yang belum tertagih Rp18 juta."
 
 ### Contoh analisis yang kurang berguna
 
@@ -141,8 +140,8 @@ Klik tombol **Analisis** pada baris indikator. Akan muncul dua kotak:
 
 ### Kapan analisis wajib diisi?
 
-- **Wajib** untuk setiap indikator yang statusnya **Tidak Tercapai** atau **Perlu Perhatian** saat submit.
-- Bila Administrator mengaktifkan "Wajib analisis untuk semua indikator", maka **semua** indikator harus diberi analisis.
+- **Wajib** saat submit untuk setiap indikator yang statusnya **Tidak Tercapai**, **Perlu Perhatian**, atau **N/A** (misalnya target nol).
+- Bila Administrator mengaktifkan "Wajib analisis = semua indikator" di menu Master, maka **semua 11 indikator** harus diberi analisis sebelum bisa submit.
 
 ---
 
@@ -176,7 +175,7 @@ Sebelum menekan submit, centang daftar berikut:
 - [ ] Bulan dan tahun sudah benar.
 - [ ] Semua 11 realisasi terisi.
 - [ ] Angka tidak tertukar satuan (Rp, %, m3, unit).
-- [ ] Analisis sudah diisi untuk indikator yang tidak tercapai.
+- [ ] Analisis sudah diisi untuk indikator yang tidak tercapai/N/A (atau semua indikator bila diatur di menu Master).
 - [ ] Permasalahan sudah ditulis dengan jelas.
 - [ ] Catatan UPK (opsional) sudah diisi bila ada hal penting.
 
@@ -186,7 +185,7 @@ Sebelum menekan submit, centang daftar berikut:
 
 Bila SPI menemukan angka yang perlu diperbaiki, status berubah menjadi **Revisi**.
 
-1. Buka kembali **Evaluasi UPK → Input**.
+1. Buka kembali **Input Evaluasi** → klik **Input Evaluasi** pada baris UPK dan periode Anda.
 2. Baca **Catatan revisi dari reviewer** di bagian atas.
 3. Periksa juga **Koreksi reviewer** berwarna merah di bawah kolom realisasi indikator tertentu.
 4. Perbaiki angka dan/atau analisis yang diminta.
@@ -211,7 +210,7 @@ Catatan koreksi otomatis dianggap selesai setelah Anda submit ulang.
 ## 11. Pertanyaan yang sering muncul
 
 **Target saya kosong, apa yang harus dilakukan?**
-Laporkan ke Administrator. Evaluasi tidak bisa dibuat sebelum target 11 indikator lengkap.
+Isi sendiri lewat menu **Target RKAP** sesuai dokumen RKAP resmi. Evaluasi tidak bisa dibuat sebelum target 11 indikator lengkap. Bila angkanya meragukan, konfirmasikan dulu ke Administrator.
 
 **Kenapa kolom realisasi tidak bisa diketik?**
 Kemungkinan: periode dikunci, evaluasi sudah disubmit, sudah disetujui, atau Anda membuka bulan yang bukan periode evaluasi berjalan.
@@ -223,18 +222,29 @@ Baca pesan di atas tabel. Biasanya ada realisasi kosong atau analisis yang belum
 Tidak bisa sendiri. Hubungi SPI/Administrator agar evaluasi dikembalikan untuk revisi.
 
 **Apakah saya bisa melihat UPK lain?**
-Tidak. UPK hanya melihat unitnya sendiri. Perbandingan antar-UPK hanya untuk Administrator, SPI, dan Langgan.
+Tidak. UPK hanya melihat unitnya sendiri, termasuk di menu **Perbandingan Bulanan**. Menu itu hanya menampilkan data UPK Anda sendiri tanpa baris TOTAL. Perbandingan antar-UPK hanya untuk Administrator, SPI, Langgan, Keuangan, dan Auditor.
 
 **Apakah data bisa dicetak?**
 Ya. Setelah disubmit, detail evaluasi bisa dicetak ke PDF melalui halaman detail evaluasi atau menu Laporan Bulanan.
 
 ---
 
+## 11a. Penilaian dan Perbandingan Bulanan
+
+Di menu **Perbandingan Bulanan**, UPK hanya melihat data unitnya sendiri, tanpa baris TOTAL dan tanpa peringkat antar UPK.
+
+- Kartu **Penilaian** menampilkan narasi perubahan tiap komponen (pelanggan, pendapatan, pemakaian, pola konsumsi) dibanding bulan sebelumnya (MoM) dan bulan yang sama tahun lalu (YoY).
+- Tombol **Petunjuk** membuka kotak cara membaca penilaian.
+- **Narasi Penilaian per UPK** tampil sebagai accordion; klik nama UPK untuk membuka narasinya.
+- Tombol **Cetak PDF Perbandingan** mencetak tabel perbandingan 2–3 periode ke PDF folio portrait.
+
+---
+
 ## 12. Ringkasan satu halaman
 
 1. Login → **Dashboard Kinerja**.
-2. Buka **Target RKAP**, pilih bulan, cocokkan target dengan dokumen RKAP.
-3. Buka **Evaluasi UPK → Input**.
+2. Buka **Target RKAP**, pilih bulan, isi/cocokkan target dengan dokumen RKAP (target wajib diisi UPK).
+3. Buka **Input Evaluasi**.
 4. Isi **realisasi** 11 indikator.
 5. Klik **Analisis**, tulis penyebab dan permasalahan pada indikator yang bermasalah.
 6. Klik **Simpan Draft** bila belum yakin.

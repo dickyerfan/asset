@@ -101,7 +101,7 @@ class Auth extends CI_Controller
                           <span aria-hidden="true">&times;</span>
                         </button>
                       </div>');
-            redirect('manrisk/dashboard');
+            redirect('monev/perkembangan');
           } elseif ($cek_nama_pengguna->bagian == 'Perencanaan') {
             $data_session = [
               'nama_pengguna' => $cek_nama_pengguna->nama_pengguna,
@@ -138,6 +138,24 @@ class Auth extends CI_Controller
                         </button>
                       </div>');
             redirect('manrisk/dashboard');
+          } elseif ($cek_nama_pengguna->bagian == 'Publik') {
+            $data_session = [
+              'nama_pengguna' => $cek_nama_pengguna->nama_pengguna,
+              'nama_lengkap' => $cek_nama_pengguna->nama_lengkap,
+              'password' => $cek_nama_pengguna->password,
+              'level' => $cek_nama_pengguna->level,
+              'bagian' => $cek_nama_pengguna->bagian,
+              'id_upk' => $cek_nama_pengguna->id,
+              'id_bagian' => $id_bagian_upk
+            ];
+            $this->session->set_userdata($data_session);
+            $this->session->set_flashdata('info', '<div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <strong>Selamat,</strong> Anda Berhasil Login
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                          <span aria-hidden="true">&times;</span>
+                        </button>
+                      </div>');
+            redirect('monev/perkembangan');
           } elseif ($cek_nama_pengguna->bagian == 'UPK') {
             $data_session = [
               'nama_pengguna' => $cek_nama_pengguna->nama_pengguna,
@@ -155,7 +173,7 @@ class Auth extends CI_Controller
                           <span aria-hidden="true">&times;</span>
                         </button>
                       </div>');
-            redirect('manrisk/dashboard');
+            redirect('monev/perkembangan');
           } else {
             $data_session = [
               'nama_pengguna' => $cek_nama_pengguna->nama_pengguna,

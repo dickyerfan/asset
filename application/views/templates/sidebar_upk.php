@@ -98,6 +98,12 @@
                                 <p>Laporan Bulanan</p>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="<?= base_url('monev/perbandingan_bulanan') ?>" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Perbandingan Bulanan</p>
+                            </a>
+                        </li>
                     </ul>
                 </li>
                 <li class="nav-item has-treeview">

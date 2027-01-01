@@ -26,7 +26,7 @@ Tiga hal yang menjadi tanggung jawab SPI:
 |---|---|
 | **Dashboard Kinerja** | Melihat rekap status, ranking, tren skor, dan indikator agregat seluruh UPK |
 | **Raport Pengisian UPK** | Melihat UPK mana yang belum mengisi target/evaluasi |
-| **Evaluasi UPK** | Melihat daftar evaluasi seluruh UPK dan membuka detail |
+| **Hasil Evaluasi UPK** | Melihat daftar evaluasi seluruh UPK dan membuka detail |
 | **Review & Persetujuan** | Daftar evaluasi yang menunggu keputusan |
 | **Target RKAP** | Tidak dapat dibuka SPI; angka target terlihat di detail evaluasi |
 | **Laporan Bulanan / Perbandingan UPK / Laporan Kumulatif** | Melihat dan mencetak laporan |
@@ -179,7 +179,7 @@ Tulis catatan keseluruhan yang menjelaskan alasan utama pengembalian dan apa yan
 
 ## 8. Tahap 5 — Isi tindak lanjut
 
-Setelah UPK menyimpan/mensubmit (status bukan Draft), SPI dapat mengisi **Tindak Lanjut** pada indikator yang tidak tercapai atau memiliki tindakan.
+Setelah UPK menyimpan/mensubmit (status bukan Draft), SPI dapat mengisi **Tindak Lanjut** pada indikator yang tidak tercapai atau memiliki tindakan. Form ini tetap bisa dilengkapi setelah evaluasi disetujui.
 
 - **UPK** mengisi: analisis penyebab dan permasalahan.
 - **SPI** mengisi: **tindakan/tindak lanjut** yang akan dilakukan.
@@ -188,7 +188,7 @@ Contoh:
 
 > "Penagihan intensif pelanggan menunggak di atas 2 bulan, koordinasi dengan bagian pelanggan, dan evaluasi rute baca meter. PIC: Kasi Penagihan. Selesai: akhir bulan berikutnya."
 
-Klik **Simpan Tindak Lanjut**. Tindak lanjut bisa dilengkapi kapan pun selama evaluasi belum final, dan akan muncul di detail evaluasi serta laporan PDF.
+Klik **Simpan Tindak Lanjut**. Tindak lanjut bisa dilengkapi setelah evaluasi disubmit, termasuk setelah disetujui, dan akan muncul di detail evaluasi serta laporan PDF.
 
 > Catatan: form tindak lanjut meminta **tindakan**. Kolom PIC, deadline, status, dan hasil sudah tersedia di struktur data, tetapi belum semuanya ditampilkan pada form ini. Jika diperlukan, gunakan kolom tindakan untuk menuliskan PIC dan tenggat agar tetap terdokumentasi.
 
@@ -206,18 +206,31 @@ Klik **Simpan Tindak Lanjut**. Tindak lanjut bisa dilengkapi kapan pun selama ev
 
 Semua laporan utama punya tombol **Cetak PDF** dan dapat dilampirkan pada laporan pengawasan.
 
+### Penilaian dan Peringkat UPK (menu Perbandingan Bulanan)
+
+Menu **Perbandingan Bulanan** memuat kartu **Penilaian dan Peringkat UPK** untuk bulan yang dipilih. Bagian ini membantu SPI melihat UPK yang naik dan yang perlu perhatian.
+
+- Dua peringkat terpisah: **YoY** (bulan yang dinilai dibanding bulan yang sama tahun lalu) dan **MoM** (dibanding bulan sebelumnya).
+- Tiap komponen (Pelanggan, Pendapatan, Pemakaian, Pola Konsumsi) diberi peringkat sendiri menurut **selisih naik/turun**, bukan persen. Peringkat 1 = selisih paling positif.
+- Peringkat akhir = rata-rata keempat peringkat komponen dengan bobot sama. Peringkat 1 = rata-rata paling kecil.
+- Komponen tanpa data pembanding tidak ikut dirata-rata. Tiga teratas ditandai **Performa terbaik**, tiga terbawah **Perlu perhatian**.
+- Tombol **Petunjuk** membuka kotak cara membaca penilaian.
+- **Narasi Penilaian per UPK** tampil sebagai accordion; klik nama UPK untuk membuka narasinya.
+- Tombol **Cetak PDF Perbandingan** dan **Cetak PDF Penilaian** menghasilkan PDF folio portrait satu lembar.
+
+> Catatan: YoY menunjukkan kinerja tahunan; MoM peka musim sehingga hanya pembanding jangka pendek. Peringkat bersifat pendukung; keputusan review tetap berdasarkan angka dan penjelasan tiap indikator.
+
 ---
 
 ## 10. Cara menilai yang adil
 
 1. **Bandingkan dengan sumber resmi**, bukan hanya dengan angka bulan lalu.
 2. **Jangan menyamakan semua indikator.** Penutupan dan Pencabutan dinilai terbalik (semakin kecil semakin baik).
-3. **Perhatikan karakter UPK.** UPK dengan pelanggan industri berbeda profilnya dengan UPK perumahan.
-4. **Cek anomali lebih dulu.** Capaian sangat tinggi sering berarti salah satuan, bukan prestasi luar biasa.
-5. **Nilai kualitas penjelasan.** Analisis yang baik menunjukkan UPK memahami masalahnya.
-6. **Jangan mengubah angka UPK.** Gunakan mekanisme revisi agar jejak perbaikan tercatat.
-7. **Tindak lanjut harus terukur.** Sebutkan tindakan, penanggung jawab, dan waktu penyelesaian.
-8. **Skor bukan segalanya.** Ranking bersifat pendukung; keputusan tetap berdasarkan indikator individual.
+3. **Cek anomali lebih dulu.** Capaian sangat tinggi sering berarti salah satuan, bukan prestasi luar biasa.
+4. **Nilai kualitas penjelasan.** Analisis yang baik menunjukkan UPK memahami masalahnya.
+5. **Jangan mengubah angka UPK.** Gunakan mekanisme revisi agar jejak perbaikan tercatat.
+6. **Tindak lanjut harus terukur.** Sebutkan tindakan, penanggung jawab, dan waktu penyelesaian.
+7. **Skor bukan segalanya.** Ranking bersifat pendukung; keputusan tetap berdasarkan indikator individual.
 
 ### Rumus yang dipakai aplikasi (agar tidak salah tafsir)
 
@@ -231,22 +244,7 @@ Ambang batas dapat diubah Administrator, jadi bila ada perbedaan dengan panduan 
 
 ---
 
-## 11. Jadwal kerja yang disarankan
-
-| Waktu | Kegiatan |
-|---|---|
-| Tanggal 1–3 | UPK mengisi realisasi bulan sebelumnya |
-| Tanggal 4 | SPI memeriksa Raport Pengisian, mengingatkan UPK yang belum |
-| Tanggal 5–7 | SPI mereview evaluasi yang masuk |
-| Tanggal 8 | Batas akhir keputusan review |
-| Tanggal 9–10 | SPI melengkapi tindak lanjut dan menyusun laporan |
-| Setelah itu | Administrator mengunci periode |
-
-Jadwal ini dapat disesuaikan dengan kebijakan manajemen.
-
----
-
-## 12. Pertanyaan yang sering muncul
+## 11. Pertanyaan yang sering muncul
 
 **Kenapa tombol Setujui/Revisi tidak muncul?**
 Evaluasi belum berstatus **Menunggu Review**, atau akun Anda tidak memiliki hak review (mis. akun **Langgan** hanya bisa melihat).
@@ -255,7 +253,7 @@ Evaluasi belum berstatus **Menunggu Review**, atau akun Anda tidak memiliki hak 
 Tidak. SPI hanya bisa menyetujui atau mengembalikan disertai catatan. UPK yang memperbaiki.
 
 **Bisakah evaluasi yang sudah disetujui dibuka lagi?**
-Tidak lewat aplikasi. Harus melalui Administrator dan hanya untuk kondisi khusus.
+Tidak lewat aplikasi. Tidak ada tombol untuk membuka kembali evaluasi yang sudah disetujui; koreksi langsung ke database hanya untuk kondisi darurat setelah backup.
 
 **UPK tidak kunjung memperbaiki?**
 Catat di raport pengisian dan laporkan ke Administrator/manajemen. Status akan tetap **Revisi**.
@@ -268,7 +266,7 @@ Ya. Setiap keputusan masuk ke **Riwayat Review** dan **Jejak Aktivitas Terakhir*
 
 ---
 
-## 13. Ringkasan satu halaman
+## 12. Ringkasan satu halaman
 
 1. Buka **Raport Pengisian UPK** → temukan status **Menunggu Review**.
 2. Buka **Review & Persetujuan → Periksa**.

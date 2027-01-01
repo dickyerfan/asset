@@ -229,7 +229,8 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                             <i class="fas fa-exclamation-triangle mr-1"></i> Belum ada data perkembangan untuk UPK ini.
                         </div>
                     <?php else : ?>
-                        <!-- Ringkasan tahun aktif -->
+                        <!-- Ringkasan tahun aktif (hanya bila tahun terpilih punya data) -->
+                        <?php if (!empty($bulan_rows)) : ?>
                         <div class="row mb-3">
                             <div class="col-md-3 col-6">
                                 <div class="small-box bg-info">
@@ -264,13 +265,21 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
                                 </div>
                             </div>
                         </div>
-
-                        <?php if (empty($bulan_rows)) : ?>
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle mr-1"></i> Data tahun <strong><?= (int) $tahun_aktif; ?></strong> belum tersedia.
-                                Silakan pilih tahun lain.
-                            </div>
                         <?php else : ?>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                Data tahun <strong><?= (int) $tahun_aktif; ?></strong> belum tersedia.
+                                <?php if (!empty($tahun_terakhir_data)) : ?>
+                                    <a href="<?= base_url('monev/perkembangan'); ?>?<?= $semua_unit && $id_upk > 0 ? 'id_upk=' . (int) $id_upk . '&' : ''; ?>tahun=<?= (int) $tahun_terakhir_data; ?>" class="font-weight-bold">
+                                        Lihat tahun terakhir yang ada datanya: <?= (int) $tahun_terakhir_data; ?>
+                                    </a>
+                                <?php else : ?>
+                                    Silakan pilih tahun lain.
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($bulan_rows)) : ?>
                             <!-- Grafik bulanan tahun aktif -->
                             <div class="row">
                                 <?php foreach ($chart as $k => $c) : ?>
@@ -391,7 +400,7 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
     </div>
 </section>
 </div>
-<?php if (($upk && !empty($bulan_rows)) || $tampilkan_konsolidasi_bulanan) : ?>
+<?php if (($upk && !empty($bulanan)) || $tampilkan_konsolidasi_bulanan) : ?>
     <script>
         function monevFormatNumber(v, d) {
             if (v === null || typeof v === 'undefined') {
@@ -550,7 +559,7 @@ $nama_bulan = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 =>
     </script>
 <?php endif; ?>
 
-<?php if ($upk && !empty($bulan_rows)) : ?>
+<?php if ($upk && !empty($bulanan)) : ?>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             var labels = <?= json_encode(array_values($nama_bulan)); ?>;

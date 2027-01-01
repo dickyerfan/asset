@@ -28,12 +28,12 @@ Administrator **bukan pengganti SPI**. Fungsi utama Administrator adalah menjaga
 |---|---|---|---|---|
 | Dashboard Kinerja | Ya | Ya | Unit sendiri | Ya |
 | Perkembangan UPK | Ya | Ya | Unit sendiri | Ya |
-| Perbandingan Bulanan | Ya | Ya | Tidak | Ya |
+| Perbandingan Bulanan | Ya | Ya | Ya (unit sendiri) | Ya |
 | Target RKAP | Ya (semua UPK) | Tidak | Unit sendiri | Tidak |
 | Evaluasi UPK | Ya (semua) | Lihat semua | Unit sendiri | Lihat semua |
 | Input/ubah realisasi | Ya | Tidak | Unit sendiri | Tidak |
 | Review & Persetujuan | Ya | Ya | Tidak | Lihat |
-| Laporan | Ya | Ya | Unit sendiri | Ya |
+| Laporan | Ya | Ya | Laporan Bulanan (unit sendiri) | Ya |
 | Master & Periode | Ya | Tidak | Tidak | Tidak |
 | Raport Pengisian UPK | Ya | Ya | Tidak | Ya |
 | Jejak Aktivitas Terakhir | Ya | Tidak | Tidak | Tidak |
@@ -65,7 +65,7 @@ Administrator **bukan pengganti SPI**. Fungsi utama Administrator adalah menjaga
 Urutan yang disarankan:
 
 1. **Pastikan master UPK aktif.** Daftar UPK diambil dari data bagian UPK yang ditandai aktif untuk evaluasi kinerja.
-2. **Periksa target RKAP tahun berjalan.** Buka **Target RKAP**, pilih tahun dan setiap UPK, pastikan 11 indikator terisi untuk 12 bulan.
+2. **Periksa target RKAP tahun berjalan.** Buka **Target RKAP**, pilih bulan dan UPK. Pastikan 11 indikator untuk bulan yang akan dievaluasi sudah terisi. Mengisi seluruh 12 bulan dianjurkan, tetapi aplikasi hanya mewajibkan target pada bulan yang dievaluasi.
 3. **Tetapkan bobot indikator.** Total harus tepat **100%**.
 4. **Periksa konfigurasi penilaian.** Sesuaikan ambang batas dengan kebijakan manajemen.
 5. **Pastikan periode berjalan berstatus BUKA.**
@@ -130,7 +130,7 @@ Tabel **Kunci Periode** menampilkan 12 bulan untuk tahun terpilih.
 
 - **BUKA** = target dan realisasi masih bisa diubah (sesuai status evaluasi).
 - **KUNCI** = seluruh perubahan target/realisasi ditolak, termasuk oleh Administrator.
-- Tombol **Kunci/Buka** langsung mengubah status.
+- Tombol **Kunci** atau **Buka** langsung mengubah status.
 - Isi **Keterangan** sebelum mengunci, misalnya: "Ditutup setelah rapat evaluasi 5 Desember 2026".
 
 **Kapan mengunci?**
@@ -186,7 +186,7 @@ Aturan yang dijaga aplikasi:
 - Bila target resmi berubah di tengah tahun, catat dasar perubahannya dan koordinasikan dengan SPI.
 - Jangan mengubah target untuk menyesuaikan dengan realisasi. Itu merusak makna evaluasi.
 
-> Jika target 11 indikator belum lengkap, UPK tidak bisa membuat evaluasi dan akan melihat pesan bahwa target belum lengkap.
+> **Target RKAP wajib diisi oleh UPK.** UPK mengisi dan memperbaiki target unitnya sendiri lewat menu **Target RKAP** selama periode BUKA dan evaluasi masih Draft/Revisi. Jika target 11 indikator belum lengkap, UPK tidak bisa membuat evaluasi dan akan melihat pesan bahwa target belum lengkap.
 
 ---
 
@@ -198,7 +198,7 @@ Filter yang tersedia: **Tahun**, **Bulan**, **Status**.
 
 | Status | Arti | Tindakan Administrator |
 |---|---|---|
-| **Belum** | Belum ada target dan evaluasi | Koordinasi dengan UPK, cek apakah target sudah diisi |
+| **Belum Mengisi** | Belum ada target dan evaluasi | Koordinasi dengan UPK, cek apakah target sudah diisi |
 | **Target Saja** | Target ada, realisasi belum | Ingatkan batas waktu input |
 | **Draft** | Sedang diisi | Pantau, ingatkan submit |
 | **Revisi** | Dikembalikan SPI | Ingatkan UPK memperbaiki |
@@ -222,32 +222,15 @@ Administrator dapat menjalankan fungsi review yang sama dengan SPI:
 
 Hal yang tidak bisa dilakukan Administrator:
 
-- Mengubah angka realisasi milik UPK secara langsung.
+- Mengubah realisasi, analisis, atau target UPK setelah evaluasi **disubmit** atau **disetujui**, atau saat periode **KUNCI**. Sebelum submit, Administrator masih bisa mengeditnya lewat menu **Input Evaluasi** atau **Target RKAP** (selama evaluasi masih Draft/Revisi dan periode BUKA).
 - Mereview evaluasi yang belum **Menunggu Review**.
-- Mengubah evaluasi yang sudah **Disetujui** tanpa membuka periode/proses khusus.
+- Membuka kembali evaluasi yang sudah **Disetujui**. Aplikasi tidak menyediakan tombol untuk itu; koreksi hanya darurat lewat database setelah backup.
 
 Bila UPK benar-benar salah input dan sudah disubmit, gunakan **Kembalikan untuk Revisi**, bukan mengubah data di database.
 
 ---
 
-## 9. Alur operasional bulanan (SOP yang disarankan)
-
-| Hari | Kegiatan | Penanggung jawab |
-|---|---|---|
-| 1 | Buka periode bulan sebelumnya (pastikan BUKA) | Administrator |
-| 1–3 | UPK mengisi realisasi, analisis, permasalahan | UPK |
-| 4 | Pantau Raport Pengisian, ingatkan UPK yang belum | Administrator/SPI |
-| 5–7 | Review evaluasi, catatan koreksi, keputusan | SPI |
-| 8 | UPK memperbaiki evaluasi yang dikembalikan | UPK |
-| 9 | Review ulang dan persetujuan final | SPI |
-| 10 | Isi tindak lanjut, cetak laporan bulanan | SPI |
-| 11 | Kunci periode dan arsipkan laporan | Administrator |
-
-Urutan ini mencegah laporan berubah setelah dicetak.
-
----
-
-## 10. Laporan dan pemanfaatannya
+## 9. Laporan dan pemanfaatannya
 
 | Menu | Keluaran | Dipakai untuk |
 |---|---|---|
@@ -265,9 +248,35 @@ Sebelum mencetak:
 
 > Laporan perbandingan dan kumulatif hanya menghitung evaluasi berstatus **Submitted/Approved**, sehingga data draft tidak mengotori laporan.
 
+### Penilaian dan Peringkat UPK (menu Perbandingan Bulanan)
+
+Menu **Perbandingan Bulanan** juga memuat kartu **Penilaian dan Peringkat UPK**. Bagian ini menilai tiap UPK pada satu bulan pilihan (isi kolom **Bulan yang dinilai**, lalu klik **Tampilkan penilaian**).
+
+Ada dua peringkat terpisah:
+
+- **YoY**: bulan yang dinilai dibanding bulan yang sama tahun lalu.
+- **MoM**: bulan yang dinilai dibanding bulan sebelumnya.
+
+Cara peringkat dihitung:
+
+- Tiap komponen (Pelanggan, Pendapatan, Pemakaian, Pola Konsumsi) diberi peringkat sendiri menurut **selisih naik/turun**, bukan persen. Peringkat 1 = selisih paling positif.
+- Nilai selisih yang sama mendapat peringkat yang sama.
+- Peringkat akhir = rata-rata keempat peringkat komponen dengan bobot sama. Peringkat 1 = rata-rata paling kecil.
+- Jika data pembanding suatu komponen tidak ada, komponen itu tidak ikut dirata-rata.
+- Tiga peringkat teratas ditandai **Performa terbaik**; tiga terbawah ditandai **Perlu perhatian**.
+
+Tampilan dan tombol:
+
+- Tombol **Petunjuk** membuka kotak cara membaca penilaian.
+- **Narasi Penilaian per UPK** tampil sebagai accordion. Klik nama UPK untuk membuka atau menutup narasinya; hanya satu UPK terbuka pada satu waktu.
+- Tombol **Cetak PDF Perbandingan** mencetak tabel perbandingan 2–3 periode ke PDF folio portrait (satu lembar).
+- Tombol **Cetak PDF Penilaian** mencetak tabel Peringkat YoY dan Peringkat MoM ke PDF folio portrait (satu lembar).
+
+> Catatan: YoY menunjukkan kinerja tahunan; MoM peka musim sehingga hanya pembanding jangka pendek. Selisih dihitung dalam satuan komponennya (orang, rupiah, m3).
+
 ---
 
-## 11. Hal teknis yang perlu diketahui
+## 10. Hal teknis yang perlu diketahui
 
 - Modul memakai tabel berprefix **`mv_`**, terpisah dari modul evaluasi lama (`ev_`).
 - Tabel utama: `mv_indikator`, `mv_konfigurasi`, `mv_periode`, `mv_target`, `mv_target_versi`, `mv_evaluasi`, `mv_evaluasi_detail`, `mv_tindak_lanjut`, `mv_review`, `mv_log`.
@@ -286,12 +295,12 @@ Sebelum mencetak:
 
 ---
 
-## 12. Penanganan masalah umum
+## 11. Penanganan masalah umum
 
 | Gejala | Kemungkinan penyebab | Solusi |
 |---|---|---|
 | UPK tidak bisa input realisasi | Periode bukan bulan evaluasi berjalan, atau periode KUNCI | Periksa bulan, buka periode bila perlu |
-| Evaluasi tidak bisa dibuat | Target 11 indikator belum lengkap | Lengkapi target UPK tersebut |
+| Evaluasi tidak bisa dibuat | Target 11 indikator belum lengkap | Minta UPK melengkapi target lewat menu Target RKAP, atau Administrator melengkapinya |
 | Tombol simpan target tidak muncul | Evaluasi sudah Submitted/Approved atau periode KUNCI | Buka kembali hanya bila diizinkan kebijakan |
 | Total bobot ditolak | Jumlah bobot ≠ 100% | Perbaiki angka bobot |
 | Tombol Setujui tidak muncul | Status bukan Menunggu Review | Tunggu submit UPK |
@@ -303,7 +312,7 @@ Sebelum mencetak:
 
 ---
 
-## 13. Tata kelola dan keamanan data
+## 12. Tata kelola dan keamanan data
 
 1. **Jangan mengubah data langsung di database** kecuali darurat dan setelah backup.
 2. **Gunakan mekanisme revisi** agar jejak perubahan tercatat.
@@ -316,7 +325,7 @@ Sebelum mencetak:
 
 ---
 
-## 14. Ringkasan satu halaman
+## 13. Ringkasan satu halaman
 
 1. Awal tahun: lengkapi target, tetapkan bobot 100%, periksa konfigurasi, pastikan periode BUKA.
 2. Setiap awal bulan: pastikan periode bulan sebelumnya BUKA, umumkan ke UPK.

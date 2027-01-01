@@ -354,14 +354,18 @@ class Model_monev_evaluasi extends CI_Model
         }
 
         // Analisis wajib untuk indikator yang tidak tercapai / melebihi batas.
+        // Bila konfigurasi "Wajib analisis" = semua indikator, semua indikator wajib dianalisis.
+        $wajib_semua = (int) $this->monev_rkap->cfg('wajib_analisis') === 1;
         $tanpa_analisis = [];
         foreach ($this->detail_rows($id_evaluasi) as $row) {
-            if ($row->status_indikator !== 'Tercapai' && trim((string) $row->analisis) === '') {
+            $wajib = $wajib_semua || $row->status_indikator !== 'Tercapai';
+            if ($wajib && trim((string) $row->analisis) === '') {
                 $tanpa_analisis[] = $row->nama;
             }
         }
         if ($tanpa_analisis) {
-            return 'Analisis penyebab belum diisi untuk indikator: ' . implode(', ', $tanpa_analisis);
+            return ($wajib_semua ? 'Semua indikator wajib diberi analisis. ' : '')
+                . 'Analisis penyebab belum diisi untuk indikator: ' . implode(', ', $tanpa_analisis);
         }
 
         // Catatan koreksi reviewer dianggap sudah ditindaklanjuti saat disubmit ulang.

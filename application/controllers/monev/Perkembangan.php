@@ -33,22 +33,29 @@ class Perkembangan extends MY_Controller
         if ($id_upk > 0) {
             $bulanan = $this->susun_bulanan($id_upk);
         }
-        // Tahun tetap 2023-2026; tambahkan tahun lain (mis. realisasi 2027+) bila sudah ada datanya.
-        $tahun_list = array_values(array_unique(array_merge([2023, 2024, 2025, 2026], array_keys($bulanan))));
+        // Dropdown memuat 2023 s.d. tahun berjalan (walau belum ada data) dan tahun lain yang sudah ada datanya.
+        $tahun_sekarang = (int) date('Y');
+        $tahun_list = array_values(array_unique(array_merge(
+            range(2023, max(2026, $tahun_sekarang)),
+            array_keys($bulanan)
+        )));
         sort($tahun_list);
 
+        // Default tahun adalah tahun berjalan, meski datanya belum ada.
         $tahun_aktif = (int) $this->input->get('tahun');
         if (!in_array($tahun_aktif, $tahun_list, true)) {
-            $tahun_aktif = !empty($bulanan) ? (int) max(array_keys($bulanan)) : 2026;
+            $tahun_aktif = $tahun_sekarang;
         }
 
         $data['bulanan']     = $bulanan;
         $data['tahunan']     = $this->susun_tahunan($bulanan);
         $data['tahun_list']  = $tahun_list;
-        $data['ringkas']     = $data['tahunan'][$tahun_aktif] ?? [];
+        $data['ringkas']     = isset($data['tahunan'][$tahun_aktif])
+            ? $data['tahunan'][$tahun_aktif]
+            : ['pelanggan' => null, 'pendapatan' => null, 'pemakaian' => null, 'pola' => null, 'bulan' => 0];
         $data['tahun_aktif'] = $tahun_aktif;
+        $data['tahun_terakhir_data'] = !empty($bulanan) ? (int) max(array_keys($bulanan)) : null;
         // Ringkasan tahunan selalu seluruh UPK; rincian bulanan dapat dibatasi ke UPK terpilih.
-        $tahun_sekarang = (int) date('Y');
         $tahun_awal_konsolidasi = max(2023, $tahun_sekarang - 4);
         $tahun_konsolidasi = range($tahun_awal_konsolidasi, $tahun_sekarang);
         $data['tahun_konsolidasi'] = $tahun_konsolidasi;
@@ -217,11 +224,12 @@ class Perkembangan extends MY_Controller
 
             if ($hitung_tahunan) {
                 $jml_bulan = count($bulan_ada);
+                // Tahun tanpa data: semua metrik kosong (null), bukan 0.
                 $hasil[$tahun] = [
-                    'pendapatan' => $pendapatan,
-                    'pemakaian'  => $pemakaian,
+                    'pendapatan' => $jml_bulan ? $pendapatan : null,
+                    'pemakaian'  => $jml_bulan ? $pemakaian : null,
                     'pelanggan'  => $jml_bulan ? $total_pelanggan_bulan / $jml_bulan : null,
-                    'pola'       => $total_pelanggan_bulan > 0 ? $pemakaian / $total_pelanggan_bulan : null,
+                    'pola'       => ($jml_bulan && $total_pelanggan_bulan > 0) ? $pemakaian / $total_pelanggan_bulan : null,
                     'bulan'      => $jml_bulan,
                     'upk'        => count($upk_ada),
                 ];

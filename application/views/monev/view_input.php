@@ -83,7 +83,7 @@ $fmt = function ($v, $satuan = '') {
 
                     <?php if ($dapat_ubah) : ?>
                         <div class="alert alert-light border py-2 px-3 small">
-                            Klik tombol <strong>Analisis</strong> pada baris indikator untuk menuliskan penyebab nilai naik/turun atau tercapai/tidak, beserta permasalahannya. Tindak lanjut diisi reviewer/SPI saat review. Analisis wajib diisi saat submit untuk indikator yang tidak tercapai.
+                            Klik tombol <strong>Analisis</strong> pada baris indikator untuk menuliskan penyebab nilai naik/turun atau tercapai/tidak, beserta permasalahannya. Tindak lanjut diisi reviewer/SPI saat review. Analisis wajib diisi saat submit untuk indikator yang tidak tercapai. Bila menu Master mengatur <strong>Wajib analisis = semua indikator</strong>, semua indikator wajib diberi analisis.
                         </div>
                     <?php endif; ?>
 
